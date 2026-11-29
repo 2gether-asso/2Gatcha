@@ -202,12 +202,12 @@ const Haptics = {
 
 // A quoi sert chaque ressource et ou en trouver (infobulles, shell.js).
 const RES_INFO = {
-  worm: { name: "Vers de terre", use: "Un ou plusieurs par lancer de pêche (selon la zone).", where: "Terre restante d'une grille de fouille, jardin, expédition en forêt, boutique." },
+  worm: { name: "Vers de terre", use: "Un ou plusieurs par lancer de pêche (selon la zone). En trop ? Le comptoir du pêcheur (Jeux, Mon sac) les change en engrais ou en poissons pour Moka.", where: "Terre restante d'une grille de fouille, jardin, expédition en forêt, boutique." },
   part: { name: "Pièce détachée", use: "Remplace un exemplaire dans une fusion ou une restauration.", where: "Pêche, expéditions (côte, port), boutique, comptoir des minéraux." },
   bone: { name: "Os", use: "Envoie Milo creuser pour toi pendant 2 h ; ramène un dino à la vie.", where: "Pêche, expédition en forêt, autel (sacrifice raté), boutique." },
   key: { name: "Clé", use: "Ouvre les coffres du gatchapon et les cadenas du grand coffre-fort, prend une carte au coffre de guilde, relance la roue de la fortune.", where: "Fouille, pêche, expédition aux ruines, roue, niveaux, boutique." },
   potion: { name: "Potion de savoir", use: "XP ×2 pendant 1 heure (compte, pêche, fouille, expédition, jardin).", where: "Boutique (rayon bonus)." },
-  bait: { name: "Appât doré", use: "Un lancer sans prise vide, et prises rares ×2,5.", where: "Jardin, pêche, expédition sur la côte, boutique." },
+  bait: { name: "Appât doré", use: "Un lancer sans prise vide, et prises rares ×2,5. En trop ? Le comptoir du pêcheur (Jeux, Mon sac) les change en clés ou en jetons booster.", where: "Jardin, pêche, expédition sur la côte, boutique." },
   coin: { name: "Pièce de gatchapon", use: "Une boule au gatchapon, avec un coffre dedans (à ouvrir avec une clé).", where: "Niveaux, saison, pêche, expédition au port, boutique." },
   chest: { name: "Coffre", use: "S'ouvre avec une clé : poussières, jetons booster, cartes.", where: "Gatchapon, coffre de saison." },
   skull: { name: "Crâne de dinosaure", use: "Avec assez d'os, un dino revient à la vie.", where: "Milo en mode excité, expédition aux ruines." },

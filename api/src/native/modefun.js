@@ -22,6 +22,7 @@ import { addFeed } from './feed.js';
 import { keepsMint } from './secrets.js';
 import { editionLoss } from './editions.js';
 import { holidayTransition, setDinoHoliday } from './dino.js';
+import { wantedBonus, wantedRobbed } from './modex.js';
 
 export const schema = {
   Users: {
@@ -339,7 +340,8 @@ function steal(store, user, body) {
   const pool = stealable(store, victim.id);
   if (!pool.length) return fail('nothing_to_steal');
   user = store.update('Users', user.id, { KeyCount: st.keys - 1, TheftDay: t, TheftCount: st.tries + 1 });
-  if (Math.random() >= THEFT_CHANCE) {
+  // Avis de recherche (modex.js) : +15 % contre le premier du classement Hard.
+  if (Math.random() >= THEFT_CHANCE + wantedBonus(store, victim.id)) {
     store.update('Users', victim.id, { StardustCount: n(victim.StardustCount) + 20 });
     inbox(store, victim.id, '🚨', `${user.Pseudo} a tenté de te voler une carte… raté ! L’alarme t’a rapporté 20 poussières.`);
     return ok({ success: false, theft: theftState(user) });
@@ -347,6 +349,7 @@ function steal(store, user, body) {
   const pull = rnd(pool);
   store.update('Pulls', pull.id, { User: user.id });
   store.update('Users', victim.id, { RobbedDay: t, RobbedCount: robbed + 1 });
+  wantedRobbed(store, victim.id);
   const card = store.get('Cards', refId(pull.Card));
   inbox(store, victim.id, '🦹', `${user.Pseudo} t’a volé un doublon : ${card ? card.Name : 'une carte'} #${String(pull.SerialNumber || '?').padStart(3, '0')}. Assure ou range tes cartes précieuses !`);
   addFeed(store, { userId: user.id, kind: 'theft', icon: '🦹', text: `a dérobé un doublon à ${victim.Pseudo} !` });
@@ -487,7 +490,8 @@ export function afterWorkflow({ store, path, request, response }) {
     if (ruleOn(store, 'cool.wishbox')) wishboxOnOpen(store, store.get('Users', user.id), json);
     const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === user.id);
     const pullOf = (c) => pulls.find((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
-    if (ruleOn(store, 'hard.cursed')) {
+    // Ration de survie (modex.js, Users.HardShieldUntil) : a l'abri des maledictions.
+    if (ruleOn(store, 'hard.cursed') && !(n(user.HardShieldUntil) > now())) {
       for (const c of json.cards) {
         const p = pullOf(c);
         if (!p || p.Edition || c.edition || Math.random() >= 0.05) continue;

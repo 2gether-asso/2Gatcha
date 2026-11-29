@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/vacation.css" />
   <link rel="stylesheet" href="css/home-day.css" />
+  <link rel="stylesheet" href="css/advent.css" />
   <link rel="stylesheet" href="css/season-pass.css" />
   <link rel="stylesheet" href="css/skins.css" />
 </head>
@@ -66,6 +67,8 @@
 
         <!-- Accueil V2 « Ma journee » (2026-11-15, js/home-day.js) : recompenses, village, boosters. -->
         <div class="day-band" id="day-band" hidden></div>
+        <!-- Calendrier de l'Avent (2026-11-29, js/advent.js) : seulement en decembre. -->
+        <section class="advent" id="advent-home" hidden></section>
 
         <a id="last-card-showcase" class="last-card-showcase" href="collection.html" style="display:none;">
           <img id="last-card-img" src="" alt="" loading="lazy" />
@@ -281,6 +284,7 @@
   <script src="js/home-season.js"></script>
   <script src="js/home-fold.js"></script>
   <script src="js/home-day.js"></script>
+  <script src="js/advent.js"></script>
   <script src="js/season-pass.js"></script>
   <script>
     function refreshLoginUI() {

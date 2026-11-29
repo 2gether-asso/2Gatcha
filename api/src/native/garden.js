@@ -41,6 +41,7 @@ import { petMask } from './starter.js';
 import { petBoost, petGift } from './pets.js';
 import { workFields } from './companions.js';
 import { onMission } from './companion-core.js';
+import { clockFactor } from './modex.js';
 import { pantryFields, gardenBuff } from './cooking.js';
 
 export const PLOTS = 4;
@@ -84,11 +85,13 @@ export function init({ store }) { seedStore = store; }
 const seedCfg = (p) => { const all = seedsOf(seedStore); return all[p && p.seed] || SEEDS[p && p.seed] || SEEDS.mix; };
 // p.fast : soupe du potager (cooking.js), fixee a la plantation pour qu'une
 // plante prete ne redevienne pas « en train de pousser » a la fin du bonus.
-export const seedMult = (p) => seedCfg(p).grow * (Number(p && p.fast) > 0 && Number(p.fast) < 1 ? Number(p.fast) : 1);
+export const seedMult = (p) => seedCfg(p).grow * (Number(p && p.fast) > 0 && Number(p.fast) < 1 ? Number(p.fast) : 1) * (Number(p && p.clock) > 0 ? Number(p.clock) : 1);
 // Nouvelle plantation (toi ou Noisette).
 const newPlot = (store, user, seed, at) => {
   const fast = gardenBuff(store, user);
-  return { plantedAt: at, ...(seed === 'mix' ? {} : { seed }), ...(fast < 1 ? { fast } : {}) };
+  // Horloge detraquee (mode Chaos, modex.js) : facteur de l'heure fige a la plantation.
+  const clock = clockFactor(store);
+  return { plantedAt: at, ...(seed === 'mix' ? {} : { seed }), ...(fast < 1 ? { fast } : {}), ...(clock !== 1 ? { clock } : {}) };
 };
 const plotCount = (store, user) => Math.min(setting(store, 'GardenMaxPlots'), PLOTS + (Number(user.GardenExtraPlots) || 0));
 const plotPrice = (store, user) => indexed(store, setting(store, 'GardenPlotPrice') * (1 + (Number(user.GardenExtraPlots) || 0)));
@@ -209,7 +212,7 @@ function handleGarden({ store, body }) {
     const t = now();
     const growing = (i) => plots[i] && !plots[i].fert && plots[i].plantedAt + Math.round(grow * seedMult(plots[i])) > t;
     const targets = (body.plot == null ? plots.map((_, i) => i) : [Number(body.plot)]).filter((i) => i >= 0 && i < n && growing(i));
-    if (!targets.length) return fail('nothing_to_fertilize');
+    if (!targets.length) return fail('nothing_to_fertilize', 400, state(store, user));
     const have = Number(user.DinoPoop) || 0;
     if (have < 1) return fail('no_fertilizer');
     const used = targets.slice(0, have);
@@ -233,7 +236,7 @@ function handleGarden({ store, body }) {
     if (gardenLevel(store, user).level < (seeds[seed].level || 1)) return fail('seed_locked', 400, { level: seeds[seed].level });
     const targets = body.plot == null ? plots.map((p, i) => (p ? null : i)).filter((i) => i != null) : [Number(body.plot)];
     const free = targets.filter((i) => i >= 0 && i < n && !plots[i]);
-    if (!free.length) return fail('no_free_plot');
+    if (!free.length) return fail('no_free_plot', 400, state(store, user)); // le site se recale (Noisette a pu semer avant, GlitchTip #115)
     const cost = Math.round(setting(store, 'GardenPlantCost') * seeds[seed].cost);
     const affordable = cost > 0 ? Math.min(free.length, Math.floor((Number(user.StardustCount) || 0) / cost)) : free.length;
     if (!affordable) return fail('not_enough_dust');

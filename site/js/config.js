@@ -183,6 +183,9 @@ window.APP_CONFIG = {
     adminHealth: "/admin-health",       // POST { discordId } -> sante du serveur (Admin > Sante)
     vacation: "/vacation",              // POST { userId, action, ... } -> vacances du mode Chill (api/src/native/vacation.js)
     modeExtra: "/mode-extra",           // POST { userId, action, ... } -> fonctionnalites exclusives du mode
+    baitExchange: "/bait-exchange",     // POST { userId, action, n? } -> comptoir du pecheur (vers, appats dores)
+    advent: "/advent",                  // POST { userId, action: status|open, day? } -> calendrier de l Avent
+    modeX: "/mode-x",                   // POST { userId, action, ... } -> exclusivites Hard et Chaos du 29/11/2026 (modex.js)
     draft: "/draft",                    // POST { userId, action: 'status'|'create'|'join'|'leave'|'start'|'pick', id?, index? }
     casino: "/casino",                   // POST { userId, game, action, ... } (casino de la salle interdite)
     archeo: "/archeo",                   // POST { userId, action: 'status'|'start'|'brush'|'finish', ops? } (tablettes anciennes)

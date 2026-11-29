@@ -47,10 +47,14 @@
   function eggsHtml(st) {
     if (!st.eggs.length) return "";
     const t = Date.now() / 1000;
-    return `<div class="dino-eggs">${st.eggs.map((e) => `<div class="dino-egg ${e.ready ? "ready" : ""}">
+    // Oeuf qu'on ne veut pas faire eclore (avis #109) : la cuisine le prend.
+    const kit = st.eggKitchen && (st.eggKitchen.eggs || st.eggKitchen.dust) ? st.eggKitchen : null;
+    return `<div class="dino-eggs">${st.eggs.map((e) => `<div class="dino-egg ${e.ready ? "ready" : ""} ${e.glitch ? "is-glitch" : ""}">
       <span class="dino-egg-icon" aria-hidden="true">🥚</span>
-      <small>${e.parents.length ? `De ${esc(e.parents.join(" et "))}` : "Œuf"}</small>
+      <small>${e.parents.length ? `De ${esc(e.parents.join(" et "))}` : "Œuf"}${e.from ? `<br>🎁 Offert par ${esc(e.from)}` : ""}${e.glitch ? "<br>👾 Œuf mutant" : ""}</small>
       ${e.ready ? (st.dinos.length >= st.max ? `<small class="muted" title="Relâche un dino ou déblaie un tas d'os pour lui faire de la place.">Enclos plein (${st.dinos.length}/${st.max}) : libère une place</small>` : `<button type="button" class="btn" data-dino-egg="${e.id}">Faire éclore</button>`) : `<small class="muted">Éclot dans ${dur(e.hatchAt - t)}</small>`}
+      ${st.eggGiftsLeft > 0 ? `<button type="button" class="btn-ghost dino-egg-kitchen" data-dino-egg-gift="${e.id}" title="À un joueur qui a de la place pour un œuf (${st.eggGiftsLeft} par jour)">🎁 Offrir à un joueur</button><div class="dino-egg-pick" data-egg-pick="${e.id}" hidden></div>` : ""}
+      ${kit ? `<button type="button" class="btn-ghost dino-egg-kitchen" data-dino-egg-kitchen="${e.id}" title="L'œuf ne pourra plus éclore : il part au garde-manger de la cuisine.">🍳 Donner à la cuisine <small>+${kit.eggs} 🥚${kit.dust ? ` · +${kit.dust} ✨` : ""}</small></button>` : ""}
     </div>`).join("")}</div>`;
   }
 
@@ -92,7 +96,7 @@
       st.companion === d.id ? '<span class="dino-tag">🧭 Compagnon</span>' : ""
     ].join("");
     const adult = d.stage === "adulte";
-    return `<article class="dino-card ${d.shiny ? "shiny" : ""}" data-dino="${d.id}">
+    return `<article class="dino-card ${d.shiny ? "shiny" : ""} ${d.glitch ? "is-glitch" : ""}" data-dino="${d.id}" ${d.glitch ? 'title="Dino mutant du Chaos"' : ""}>
       <div class="dino-pen">
         <span class="dino-mood ${d.mood.key === "dying" ? "danger" : ""}" title="${esc(d.mood.label)}">${d.mood.icon} ${esc(d.mood.label)}</span>
         ${art(d)}
@@ -235,6 +239,7 @@
       render(res);
       dexToasts(res);
       feederNews(res);
+      if (res.raid) (res.raid.win ? Toast.success : Toast.miss).call(Toast, res.raid.text);
     } catch (e) { $("dino-meta").textContent = "Impossible de charger les dinos."; }
   }
   // Repas servis en ton absence : annonce une fois, puis marques comme vus.
@@ -251,7 +256,7 @@
   const ERRORS = {
     no_skull: "Il te faut un crâne de dinosaure (fouille).", not_enough_bones: "Pas assez d'os.", get max_dinos() { return `Ton enclos est plein (${state && state.max ? state.max + " places" : "plus de place"}, tas d'os compris). Tu peux relâcher un dino dans la nature pour libérer une place.`; }, already_walking: "Il est en balade : attends son retour.",
     no_food: "Plus de cette nourriture : va pêcher !", not_hungry: "Il n'a plus faim.", play_cooldown: "Il se repose, reviens plus tard.", sleeping: "Chut, il dort (23 h - 7 h).",
-    nothing_to_clean: "Rien à ramasser.", nothing_to_feed: "Personne n'a faim, ou il ne reste que ta réserve de nourriture : va pêcher !", walked_today: "Ils se sont tous déjà promenés aujourd'hui.", wrong_mode: "Les balades des dinos sont réservées au mode Chill.", invalid_name: "Nom invalide.", nothing_to_collect: "Pas encore de trouvaille.", max_eggs: "Déjà 3 œufs en attente.",
+    nothing_to_clean: "Rien à ramasser.", nothing_to_feed: "Personne n'a faim, ou il ne reste que ta réserve de nourriture : va pêcher !", walked_today: "Ils se sont tous déjà promenés aujourd'hui.", wrong_mode: "Les balades des dinos sont réservées au mode Chill.", invalid_name: "Nom invalide.", nothing_to_collect: "Pas encore de trouvaille.", max_eggs: "Déjà 3 œufs en attente.", egg_target_full: "Ce joueur n'a plus de place pour un œuf : choisis-en un autre.", daily_limit: "Tu as déjà offert ton œuf du jour.",
     not_adult: "Il faut deux adultes.", not_happy_enough: "Les deux parents doivent être heureux (bonheur 70+) et nourris (satiété 40+).", breed_cooldown: "Ils se reposent avant une nouvelle ponte.",
     egg_not_ready: "L'œuf n'est pas encore prêt.", feeder_full: "Le distributeur est plein.", feeder_empty: "Le distributeur est déjà vide.", no_feeder: "Installe d'abord un distributeur.", max_level: "Déjà au niveau maximum.", not_enough_dust: "Pas assez de poussières.", already_owned: "Déjà possédé.", dino_dead: "Il n'y a plus qu'un tas d'os…"
   };
@@ -259,12 +264,33 @@
     const targets = [document.querySelector(`.dino-card[data-dino="${id}"] .dino-pen`), document.querySelector(`.dino-walker[data-dino-pet="${id}"]`)].filter(Boolean);
     targets.forEach((p) => { p.insertAdjacentHTML("beforeend", `<span class="dino-pop">${txt}</span>`); setTimeout(() => p.querySelector(".dino-pop")?.remove(), 1200); });
   };
+  // Choix du joueur a qui offrir un oeuf (2026-11-29) : ceux qui ont des
+  // dinos et une place d'oeuf libre, les plus recemment venus d'abord.
+  async function eggPicker(id, btn) {
+    const box = document.querySelector(`[data-egg-pick="${id}"]`);
+    if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<span class="spinner qs-spin"></span>';
+    try {
+      const r = await API.dino(Session.userId, "eggTargets");
+      const list = r.targets || [];
+      box.innerHTML = list.length
+        ? `<select aria-label="Joueur">${list.map((x) => `<option value="${x.userId}" data-name="${esc(x.pseudo)}">${esc(x.pseudo)} · ${x.dinos} 🦖 · ${x.eggs}/3 🥚</option>`).join("")}</select><button type="button" class="btn" data-dino-egg-send="${id}">Offrir</button>`
+        : `<small class="muted">Personne n'a de place pour un œuf en ce moment.</small>`;
+    } catch (e) { box.innerHTML = `<small class="muted">${esc(friendlyError(e))}</small>`; }
+  }
+
   async function act(action, extra, el) {
     if (el) el.disabled = true;
     try {
       const res = await API.dino(Session.userId, action, extra);
       render(res);
       dexToasts(res);
+      // Raid du mode Hard (modex.js) resolu a la visite.
+      if (res.raid) (res.raid.win ? Toast.success : Toast.miss).call(Toast, res.raid.text);
+      if (res.eggGift) Toast.success(`🎁 Œuf offert à ${esc(res.eggGift.to)} : il l'attend dans son nid !`);
+      if (res.eggKitchen) Toast.success(`🍳 L'œuf part à la cuisine : +${res.eggKitchen.eggs} 🥚 au garde-manger${res.eggKitchen.dust ? `, +${res.eggKitchen.dust} ✨` : ""}.`);
       if (res.hatched) {
         const h = res.hatched;
         const special = h.shiny ? " Il est CHROMATIQUE !" : h.colorLabel ? ` Couleur rare : ${esc(h.colorLabel)} !` : "";
@@ -352,6 +378,21 @@
     if (b.dataset.dinoWalkback) return act("walk-back", { dino: Number(b.dataset.dinoWalkback) }, b);
     if (b.dataset.dinoClean) return act("clean", { dino: Number(b.dataset.dinoClean) }, b);
     if (b.dataset.dinoEgg) return act("hatchEgg", { egg: Number(b.dataset.dinoEgg) }, b);
+    if (b.dataset.dinoEggGift) { eggPicker(Number(b.dataset.dinoEggGift), b); return; }
+    if (b.dataset.dinoEggSend) {
+      const id = Number(b.dataset.dinoEggSend);
+      const sel = document.querySelector(`[data-egg-pick="${id}"] select`);
+      const to = sel && Number(sel.value);
+      if (!to) return;
+      const name = sel.options[sel.selectedIndex].dataset.name || "ce joueur";
+      Confirm.show(`Offrir cet œuf à <strong>${esc(name)}</strong> ? Il garde ses parents et son heure d'éclosion, et quitte ton nid.`, { title: "Offrir un œuf", confirmText: "Offrir" }).then((ok) => { if (ok) act("giftEgg", { egg: id, toUserId: to }, b); });
+      return;
+    }
+    if (b.dataset.dinoEggKitchen) {
+      const id = Number(b.dataset.dinoEggKitchen);
+      Confirm.show("Donner cet œuf à la <strong>cuisine</strong> ? Il ne pourra plus éclore : il part au garde-manger (œufs pour tes recettes) avec quelques poussières.", { title: "Donner à la cuisine", confirmText: "Donner", dangerous: true }).then((ok) => { if (ok) act("eggKitchen", { egg: id }, b); });
+      return;
+    }
     if (b.dataset.dinoBury) return act("bury", { dino: Number(b.dataset.dinoBury) }, b);
     // Relacher (2026-10-20) : definitif, donc confirme ; ses trouvailles et cacas murs sont ramasses au passage.
     if (b.dataset.dinoRelease) {

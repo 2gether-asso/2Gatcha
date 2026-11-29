@@ -64,3 +64,4 @@
   .pb-more { margin-left: 0; flex: 1 1 100%; justify-content: center; }
   .pb-xp { width: 70px; }
 }
+.dig-kennel.pet-away .dig-kennel-actions .is-away { opacity: .5; cursor: not-allowed; }

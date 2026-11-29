@@ -14,7 +14,7 @@
 //
 // V2 (2026-11-06) :
 //  1. Marmite libre (action 'start' / 'cook' avec body.pot) : 2 a 3 sortes
-//     d'ingredients (4 avec le chaudron). Une combinaison exacte donne la
+//     d'ingredients (4, 5 puis 6 selon le niveau du chaudron). Une combinaison exacte donne la
 //     recette, y compris les recettes cachees (CookSecretRecipes) qui
 //     s'inscrivent au carnet (Users.CookBook). Sinon : un ragout douteux
 //     (petit bonus au hasard) et parfois un indice sur une recette proche.
@@ -31,7 +31,7 @@
 //  5. Ustensiles (Users.CookTools, CookTools : prix) : four (recettes du four,
 //     duree +15 % par niveau en plus), fumoir (plats qui se gardent, plats
 //     frais plus longtemps), moulin (sel de roche avec du Calcaire, epices
-//     avec des herbes), chaudron (4 ingredients, double portion).
+//     avec des herbes), chaudron (4/5/6 ingredients, double portion).
 //  6. Plats gardes (Users.Dishes, CookDishMax) : un plat cuit se mange, se
 //     garde ou se livre. Un plat frais perd une qualite toutes les
 //     CookFreshHours heures et se gate apres « rate » ; un plat qui se garde
@@ -117,7 +117,7 @@ export const TOOLS = {
   oven: { label: 'Four', icon: '🔥', text: (lv) => (lv > 1 ? `Recettes du four, bonus +${(lv - 1) * 15} %` : 'Recettes du four : tartes, gratins, rôtis') },
   smoker: { label: 'Fumoir', icon: '🌫️', text: (lv) => (lv > 1 ? `Plats fumés qui se gardent ; plats frais ×${[1, 1.5, 2][lv - 1]} plus longtemps` : 'Plats fumés, qui se gardent') },
   mill: { label: 'Moulin à épices', icon: '⚙️', text: (lv) => `Sel : ${[3, 2, 1][lv - 1]} Calcaire · Épices : ${[3, 2, 1][lv - 1]} herbes` },
-  cauldron: { label: 'Chaudron', icon: '🫕', text: (lv) => (lv > 1 ? `Marmite à 4 ingrédients ; ${[0, 15, 30][lv - 1]} % de double portion` : 'Marmite à 4 ingrédients') }
+  cauldron: { label: 'Chaudron', icon: '🫕', text: (lv) => (lv > 1 ? `Marmite à ${3 + lv} ingrédients ; ${[0, 15, 30][lv - 1]} % de double portion` : 'Marmite à 4 ingrédients') }
 };
 const TOOL_LEVEL = { oven: 2, smoker: 3, mill: 4, cauldron: 5 };
 export const LEVEL_PERKS = {
@@ -251,7 +251,8 @@ function effectText(store, effect) {
 const xpOf = (user) => (user.CookXP != null && user.CookXP !== '' ? Number(user.CookXP) || 0 : (Number(user.CookCount) || 0) * 8);
 export const cookLevel = (store, user) => levelInfo(xpOf(user), setting(store, 'CookLevelXpStep'));
 const specialSlots = (lv) => (lv >= 7 ? 3 : lv >= 4 ? 2 : 1);
-const potKinds = (user) => (toolsOf(user).cauldron ? 4 : 3);
+// Chaudron niveau 1/2/3 : marmite a 4/5/6 sortes (2026-11-29, avis #116 : les niveaux ne faisaient que la double portion).
+const potKinds = (user) => { const c = Math.max(0, Math.min(3, Number(toolsOf(user).cauldron) || 0)); return c ? 3 + c : 3; };
 const maxHours = (store, lv) => setting(store, 'CookMaxHours') + (lv >= 8 ? 1 : 0);
 const toolsOf = (user) => { const t = parseJson(user && user.CookTools, {}); return t && typeof t === 'object' && !Array.isArray(t) ? t : {}; };
 const qualities = (store) => { const q = setting(store, 'CookQuality'); return Array.isArray(q) && q.length === 4 ? q : [{ key: 'rate', label: 'Raté', dur: 0.5, power: 0.75 }, { key: 'correct', label: 'Correct', dur: 1, power: 1 }, { key: 'reussi', label: 'Réussi', dur: 1.3, power: 1.15 }, { key: 'parfait', label: 'Parfait', dur: 1.6, power: 1.3 }]; };
@@ -352,7 +353,7 @@ function view(store, user) {
       list: orders.list.map((o) => { const r = byKey.get(o.recipe); const c = clients.find((x) => x.key === o.who) || VILLAGERS[0]; return { ...o, who: { key: c.key, label: c.label, icon: c.icon }, recipe: r ? { key: r.key, label: r.label, icon: r.icon } : { key: o.recipe, label: o.recipe, icon: '🍲' }, minLabel: (q[o.min] || {}).label, reward: orderReward(store, o) }; }),
       streak: orders.streak, streakGoal: 7
     },
-    dishes: good.map((d) => { const r = byKey.get(d.key) || (d.key === DUBIOUS.key ? DUBIOUS : null); const fq = freshness(store, user, d, t); return { id: d.id, key: d.key, label: r ? r.label : d.key, icon: r ? r.icon : '🍲', q: fq, qLabel: (q[fq] || {}).label, keeps: !!d.keeps, at: d.at }; }),
+    dishes: good.map((d) => { const r = byKey.get(d.key) || (d.key === DUBIOUS.key ? DUBIOUS : d.key === GLITCHED.key ? GLITCHED : null); const fq = freshness(store, user, d, t); return { id: d.id, key: d.key, label: r ? r.label : d.key, icon: r ? r.icon : '🍲', q: fq, qLabel: (q[fq] || {}).label, keeps: !!d.keeps, at: d.at }; }),
     dishMax: setting(store, 'CookDishMax'),
     tools: Object.entries(TOOLS).map(([key, x]) => { const level = Number(tools[key]) || 0; const next = (toolPrices[key] || [])[level]; return { key, label: x.label, icon: x.icon, level, max: 3, unlockAt: TOOL_LEVEL[key], open: lv.level >= TOOL_LEVEL[key], text: level ? x.text(level) : x.text(1), next: next ? { text: x.text(level + 1), dust: indexed(store, next[0]), parts: Number(next[1]) || 0 } : null }; }),
     mill: tools.mill ? { salt: [3, 2, 1][tools.mill - 1], spice: [3, 2, 1][tools.mill - 1], calcaire: Number(mineralsOf(user).calcaire) || 0, herb: stock.herb } : null,
@@ -410,6 +411,8 @@ function hintFor(store, user, needs) {
   }
   return null;
 }
+// Cuisine absurde (mode Chaos, modex.js) : une marmite inconnue peut donner un plat glitche.
+const GLITCHED = { key: 'glitche', label: 'Plat glitché', icon: '👾', desc: 'Il clignote. Personne n’ose demander pourquoi.', hours: 3, course: 'plat', effect: 'random' };
 const DUBIOUS_LINES = ['Moka l’a reniflé et s’est enfuie.', 'Ça fait des bulles toutes seules.', 'Milo le mange quand même.', 'La cuillère tient debout dedans.', 'Ça a un goût de… mercredi.'];
 
 // Cuisine : consomme, ajoute le plat, XP et carnet. Renvoie { fields, dish, notices }.
@@ -420,7 +423,9 @@ function cookDish(store, user, r, needs, q, fields = {}) {
   Object.assign(fields, pantryFields(user, Object.fromEntries(Object.entries(needs).map(([k, n]) => [k, -n])), fields));
   const book = bookOf(user);
   let discovered = false;
-  const key = r ? r.key : DUBIOUS.key;
+  const glitched = !r && ruleOn(store, 'chaos.absurdCooking') && Math.random() < 0.5;
+  const key = r ? r.key : glitched ? GLITCHED.key : DUBIOUS.key;
+  if (glitched) q = 3;
   if (r) {
     if (!book[key]) { discovered = r.secret; book[key] = { stars: 0, n: 0, at: t }; }
     book[key].n = (Number(book[key].n) || 0) + 1;
@@ -446,7 +451,7 @@ function cookDish(store, user, r, needs, q, fields = {}) {
 function eatFields(store, user, dish, fields = {}) {
   const t = now();
   const recipes = recipesFor(store, user);
-  const r = dish.key === DUBIOUS.key ? null : recipes.find((x) => x.key === dish.key) || recipesOf(store).find((x) => x.key === dish.key);
+  const r = dish.key === DUBIOUS.key ? null : dish.key === GLITCHED.key ? GLITCHED : recipes.find((x) => x.key === dish.key) || recipesOf(store).find((x) => x.key === dish.key);
   const qs = qualities(store);
   const q = qs[Math.max(0, Math.min(3, dish.q))] || qs[1];
   const lv = cookLevel(store, { ...user, ...fields }).level;
@@ -762,9 +767,11 @@ function handle({ store, body }) {
 
 function cookedJson(store, user, res, c, eaten) {
   const r = res.r;
-  const base = { key: r ? r.key : DUBIOUS.key, label: r ? r.label : DUBIOUS.label, icon: r ? r.icon : DUBIOUS.icon, effect: r ? r.effect : 'random', effectText: effectText(store, r ? r.effect : 'random'), hours: r ? r.hours : DUBIOUS.hours };
+  const g = !r && c.dish.key === GLITCHED.key ? GLITCHED : null;
+  const base = g ? { key: g.key, label: g.label, icon: g.icon, effect: 'random', effectText: effectText(store, 'random'), hours: g.hours } : { key: r ? r.key : DUBIOUS.key, label: r ? r.label : DUBIOUS.label, icon: r ? r.icon : DUBIOUS.icon, effect: r ? r.effect : 'random', effectText: effectText(store, r ? r.effect : 'random'), hours: r ? r.hours : DUBIOUS.hours };
   const out = { cooked: { ...base, dishId: c.dish.id, q: c.dish.q, discovered: c.discovered, xp: c.xp, keeps: c.dish.keeps }, notices: c.notices };
-  if (!r) {
+  if (g) { out.cooked.line = 'L’écran de la marmite affiche : ERR0R_D3LICIEUX.'; out.cooked.desc = GLITCHED.desc; out.cooked.glitched = true; }
+  else if (!r) {
     out.cooked.line = DUBIOUS_LINES[Math.floor(Math.random() * DUBIOUS_LINES.length)];
     out.cooked.desc = DUBIOUS.desc;
   }

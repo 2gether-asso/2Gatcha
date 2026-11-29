@@ -38,7 +38,7 @@
 // Tremie (upgrades.js) : capacite.
 //   POST /webhook/dino { userId, action, dino?, food?, name?, key?, a?, b?, egg?, gold? }
 
-import { ok, fail, userById, now, parisHour, parseJson as parse } from './common.js';
+import { ok, fail, userById, now, parisHour, parisDay, parseJson as parse } from './common.js';
 import { setting } from './settings.js';
 import { addFeed } from './feed.js';
 import { grantCosmetic } from './cosmetics.js';
@@ -46,12 +46,15 @@ import { currentSeason } from './seasonal.js';
 import { ruleOn } from './moderules.js';
 import { talentValue } from './talents.js';
 import { upgradeValue } from './upgrades.js';
+import { pantryFields } from './cooking.js';
+import { ruleOn as modeRuleOn } from './moderules.js';
+import { clockFactor } from './modex.js';
 
 export const schema = {
   Users: {
     DinoSkulls: { type: 'Numeric' }, Dinos: { type: 'Text' }, DinoFood: { type: 'Text' }, DinoPoop: { type: 'Numeric' }, DinoGoldPoop: { type: 'Numeric' },
     DinoEggs: { type: 'Text' }, DinoDex: { type: 'Text' }, DinoAccessories: { type: 'Text' }, DinoDecor: { type: 'Text' },
-    DinoStar: { type: 'Numeric' }, DinoCompanion: { type: 'Numeric' }, DinoColorPity: { type: 'Numeric' }, DinoFeeder: { type: 'Text' }
+    DinoStar: { type: 'Numeric' }, DinoCompanion: { type: 'Numeric' }, DinoColorPity: { type: 'Numeric' }, DinoFeeder: { type: 'Text' }, DinoEggGiftDay: { type: 'Text' }
   }
 };
 
@@ -229,7 +232,7 @@ function view(store, user, d, t = now()) {
     finds: v.dead ? 0 : findsOf(store, d, v, t), digging: !v.dead && st.key === 'adulte' && content(v),
     talentState: talentState(d, v, st),
     mood: moodOf(v, sleeping),
-    walkUntil: d.walkUntil || null, walkedToday: d.walkDay === parisDayKey()
+    walkUntil: d.walkUntil || null, walkedToday: d.walkDay === parisDayKey(), ...(d.glitch ? { glitch: true } : {})
   };
 }
 
@@ -365,15 +368,24 @@ function feederAction(store, user, body, action) {
     const keys = body.food ? [String(body.food)] : ['fish', 'shrimp', 'seaweed', 'worm'];
     if (keys.some((k) => !FOODS[k])) return fail('unknown_food');
     let moved = 0;
-    for (const key of keys) {
-      // Vers de terre : on garde 30 appats pour la peche si on remplit « un peu de tout ».
-      const have = key === 'worm' ? Math.max(0, worms - (body.food ? 0 : 30)) : Number(stock[key]) || 0;
+    // Vers de terre : on garde 30 appats pour la peche si on remplit « un peu de tout ».
+    const haveOf = (key) => (key === 'worm' ? Math.max(0, worms - (body.food ? 0 : 30)) : Number(stock[key]) || 0);
+    const put = (key, n) => { if (key === 'worm') worms -= n; else stock[key] -= n; f.stock[key] = (Number(f.stock[key]) || 0) + n; moved += n; };
+    if (body.food) {
       const want = body.n != null ? Math.max(0, Math.floor(Number(body.n) || 0)) : Infinity;
-      const n = Math.min(have, want, room());
-      if (n <= 0) continue;
-      if (key === 'worm') worms -= n; else stock[key] -= n;
-      f.stock[key] = (Number(f.stock[key]) || 0) + n;
-      moved += n;
+      const n = Math.min(haveOf(keys[0]), want, room());
+      if (n > 0) put(keys[0], n);
+    } else {
+      // « Un peu de tout » : une portion de chaque nourriture a tour de role
+      // (avant : le poisson prenait toute la place, signale le 2026-11-29).
+      let progress = true;
+      while (room() > 0 && progress) {
+        progress = false;
+        for (const key of keys) {
+          if (room() <= 0) break;
+          if (haveOf(key) > 0) { put(key, 1); progress = true; }
+        }
+      }
     }
     if (!moved) return fail('no_food');
     let u = save({ DinoFood: JSON.stringify(stock), Worms: worms, DinoFeeder: JSON.stringify(f) });
@@ -565,8 +577,10 @@ function state(store, user) {
     goldPoop: Number(user.DinoGoldPoop) || 0,
     food: { ...foodOf(user), worm: Number(user.Worms) || 0 },
     foods: Object.entries(FOODS).map(([key, f]) => ({ key, ...f })),
-    eggs: eggsOf(user).map((e) => ({ id: e.id, laidAt: e.laidAt, hatchAt: e.hatchAt, ready: e.hatchAt <= t, parents: e.parents || [] })),
+    eggs: eggsOf(user).map((e) => ({ id: e.id, laidAt: e.laidAt, hatchAt: e.hatchAt, ready: e.hatchAt <= t, parents: e.parents || [], ...(e.from ? { from: e.from } : {}), ...(e.glitch ? { glitch: true } : {}) })),
     maxEggs: MAX_EGGS,
+    eggKitchen: { eggs: setting(store, 'DinoEggPantry'), dust: setting(store, 'DinoEggDust') },
+    eggGiftsLeft: eggGiftsLeft(store, user),
     accessories: Object.entries(ACCESSORIES).map(([key, a]) => ({ key, ...a, owned: accOf(user).includes(key) })),
     decor: Object.entries(DECOR).map(([key, a]) => ({ key, ...a, owned: decorOf(user).includes(key) })),
     decorBonus: Math.round((1 - decorOnly(user)) * 100),
@@ -683,9 +697,10 @@ function handleDino({ store, body }) {
     const eggs = eggsOf(user);
     const egg = eggs.find((e) => e.id === Number(body.egg));
     if (!egg) return fail('unknown_egg', 404);
-    if (egg.hatchAt > t) return fail('egg_not_ready', 400, { wait: egg.hatchAt - t });
+    if (egg.hatchAt > t) return fail('egg_not_ready', 400, { wait: egg.hatchAt - t, ...state(store, user) });
     if (dinos.length >= maxDinos(store)) return fail('max_dinos');
     const dino = newDino(store, dinos, egg.genes || {});
+    if (egg.glitch) dino.glitch = true;
     rareColorLuck(store, user, dino, true);
     const list = [...dinos, dino];
     const dex = dexNote(store, user, [dino]);
@@ -693,6 +708,39 @@ function handleDino({ store, body }) {
     noteFirsts(store, user, dino, list);
     announce(store, user, dino, 'a vu éclore');
     return ok({ ...state(store, user), hatched: view(store, user, dino, t), fromEgg: true, dexRewards: dex.rewards });
+  }
+
+  // Oeuf qu'on ne veut pas faire eclore (enclos plein, avis #109, 2026-11-29) :
+  // il part a la cuisine (DinoEggPantry oeufs au garde-manger + DinoEggDust poussieres).
+  if (action === 'eggKitchen') {
+    const eggs = eggsOf(user);
+    const egg = eggs.find((e) => e.id === Number(body.egg));
+    if (!egg) return fail('unknown_egg', 404, state(store, user));
+    const n = setting(store, 'DinoEggPantry');
+    const gain = setting(store, 'DinoEggDust');
+    user = store.update('Users', user.id, { DinoEggs: JSON.stringify(eggs.filter((e) => e !== egg)), StardustCount: dust + gain, ...pantryFields(user, { egg: n }) });
+    return ok({ ...state(store, user), eggKitchen: { eggs: n, dust: gain } });
+  }
+
+  // Offrir un oeuf (2026-11-29) : a un joueur qui a deja des dinos et une
+  // place d'oeuf libre ; DinoEggGiftsPerDay par jour. L'oeuf garde ses
+  // parents, ses genes et son heure d'eclosion.
+  if (action === 'eggTargets') return ok({ targets: eggTargets(store, user) });
+  if (action === 'giftEgg') {
+    if (eggGiftsLeft(store, user) <= 0) return fail('daily_limit', 400, state(store, user));
+    const eggs = eggsOf(user);
+    const egg = eggs.find((e) => e.id === Number(body.egg));
+    if (!egg) return fail('unknown_egg', 404, state(store, user));
+    const to = userById(store, Number(body.toUserId));
+    if (!to || to.id === user.id || !canReceiveEgg(to)) return fail('egg_target_full', 400, { targets: eggTargets(store, user) });
+    const theirs = eggsOf(to);
+    const gift = { ...egg, id: Math.max(0, ...theirs.map((e) => e.id || 0)) + 1, from: user.Pseudo || '?' };
+    store.update('Users', to.id, { DinoEggs: JSON.stringify([...theirs, gift]) });
+    const g = parse(user.DinoEggGiftDay, null);
+    const day = parisDay(0);
+    user = store.update('Users', user.id, { DinoEggs: JSON.stringify(eggs.filter((e) => e !== egg)), DinoEggGiftDay: JSON.stringify({ day, n: (g && g.day === day ? Number(g.n) || 0 : 0) + 1 }) });
+    addFeed(store, { userId: user.id, kind: 'dino', icon: '🥚', text: `a offert un œuf de dino à ${to.Pseudo || '?'}` });
+    return ok({ ...state(store, user), eggGift: { to: to.Pseudo || '?' } });
   }
 
   if (action === 'clean') {
@@ -706,7 +754,7 @@ function handleDino({ store, body }) {
       const s = settle(user, d, t);
       return { ...s, poops: (d.poops || []).filter((p) => p > t), goldPoops: (d.goldPoops || []).filter((p) => p > t), happy: clamp(s.happy + 5), xp: (d.xp || 0) + 2 * (ripe + gold) };
     });
-    if (!n && !g) return fail('nothing_to_clean');
+    if (!n && !g) return fail('nothing_to_clean', 400, state(store, user));
     user = save(list, { DinoPoop: (Number(user.DinoPoop) || 0) + n, DinoGoldPoop: (Number(user.DinoGoldPoop) || 0) + g });
     return ok({ ...state(store, user), collected: n, collectedGold: g });
   }
@@ -720,7 +768,7 @@ function handleDino({ store, body }) {
       const n = digLoot(store, user, d, live(d, t, k), t, loot);
       return n ? { ...d, digAt: digBase(d) + n * digPeriod(store, d) } : d;
     });
-    if (!loot.finds) return fail('nothing_to_collect');
+    if (!loot.finds) return fail('nothing_to_collect', 400, state(store, user));
     user = save(list, lootFields(user, loot));
     if (loot.skulls) addFeed(store, { userId: user.id, kind: 'dino', icon: '💀', text: 'a reçu un crâne de dinosaure déterré par ses dinos !' });
     return ok({ ...state(store, user), loot });
@@ -739,7 +787,8 @@ function handleDino({ store, body }) {
       if (v.happy < 70 || v.food < 40) return fail('not_happy_enough');
       if ((d.breedAt || 0) + breedCooldown() > t) return fail('breed_cooldown', 429, { wait: d.breedAt + breedCooldown() - t });
     }
-    const egg = { id: Math.max(0, ...eggs.map((e) => e.id || 0)) + 1, laidAt: t, hatchAt: t + eggHours() * HOUR, parents: [a.name, b.name], genes: eggGenes(a, b) };
+    // Chaos : horloge detraquee (incubation x facteur de l'heure) et oeufs mutants.
+    const egg = { id: Math.max(0, ...eggs.map((e) => e.id || 0)) + 1, laidAt: t, hatchAt: t + Math.round(eggHours() * HOUR * clockFactor(store)), parents: [a.name, b.name], genes: eggGenes(a, b), ...(modeRuleOn(store, 'chaos.mutantEggs') ? { glitch: true } : {}) };
     const list = dinos.map((d) => (d === a || d === b ? { ...settle(user, d, t), breedAt: t, happy: clamp(settle(user, d, t).happy - 10) } : d));
     user = save(list, { DinoEggs: JSON.stringify([...eggs, egg]) });
     addFeed(store, { userId: user.id, kind: 'dino', icon: '🥚', text: `attend un œuf de ${a.name} et ${b.name} !` });
@@ -906,7 +955,7 @@ function careAll(store, user, dinos, t, action) {
       }
       if (meals) { dinos[i] = d; touched.push(d); fed.push({ dino: d.id, name: d.name, meals }); }
     }
-    if (!fed.length) return fail('nothing_to_feed');
+    if (!fed.length) return fail('nothing_to_feed', 400, state(store, user));
     extra.DinoFood = JSON.stringify(stock);
     if (worms !== (Number(user.Worms) || 0)) extra.Worms = worms;
     return finishCareAll(store, user, dinos, before, touched, { fedAll: fed }, extra);
@@ -960,6 +1009,29 @@ function finishCare(store, user, dinos, idx, before, payload, extra = {}) {
   if (grown) noteFirsts(store, u, d, dinos);
   return ok({ ...state(store, u), ...payload, ...(grown ? { grown: { dino: d.id, stage: grown } } : {}), dexRewards: dex.rewards });
 }
+// Oeufs a offrir : quota du jour, joueurs qui peuvent en recevoir un.
+function eggGiftsLeft(store, user) {
+  const g = parse(user.DinoEggGiftDay, null);
+  const used = g && g.day === parisDay(0) ? Number(g.n) || 0 : 0;
+  return Math.max(0, setting(store, 'DinoEggGiftsPerDay') - used);
+}
+const canReceiveEgg = (u) => eggsOf(u).length < MAX_EGGS && (arr(u.Dinos).length > 0 || (Number(u.DinoSkulls) || 0) > 0);
+function eggTargets(store, user) {
+  return store.getAll('Users')
+    .filter((u) => u.id !== user.id && u.Pseudo && canReceiveEgg(u))
+    .sort((a, b) => (Number(b.LastSeenAt) || 0) - (Number(a.LastSeenAt) || 0))
+    .slice(0, 40)
+    .map((u) => ({ userId: u.id, pseudo: u.Pseudo, eggs: eggsOf(u).length, dinos: arr(u.Dinos).filter((d) => !d.deadAt).length }));
+}
+
+// Humeur de l'enclos (raids du mode Hard, modex.js).
+export function dinoMood(user) {
+  const t = now();
+  const alive = dinosOf(user).filter((d) => !d.deadAt).map((d) => settle(user, d, t)).filter((d) => !d.deadAt);
+  const f = feederOf(user);
+  return { alive: alive.length, happy: alive.length ? alive.reduce((s, d) => s + (Number(d.happy) || 0), 0) / alive.length : 0, feeder: f.level > 0 && feederCount(f) > 0, food: foodOf(user) };
+}
+
 function announce(store, user, d, verb) {
   const special = d.shiny ? ' CHROMATIQUE' : d.color ? ` ${COLORS[d.color].toUpperCase()}` : '';
   addFeed(store, { userId: user.id, kind: 'dino', icon: d.shiny || d.color ? '🌈' : '🦖', text: `${verb} un dinosaure${special} : ${d.name} le ${speciesLabel(d)} !` });

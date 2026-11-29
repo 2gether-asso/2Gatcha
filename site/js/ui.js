@@ -72,6 +72,10 @@ const Toast = {
       window.dispatchEvent(new CustomEvent("api:claimed", { detail: { benign: true } }));
       return;
     }
+    // Refus attendu sur un ecran en retard (API.STALE_ERRORS) : le message de
+    // la page reste, en information, sans remontee GlitchTip.
+    const st = typeof API !== "undefined" && API._lastStale;
+    if (st && Date.now() - st.at < 3000) { API._lastStale = null; this.info(msg); return; }
     // Le joueur vient lui-meme d'annuler (exemplaire en edition limitee garde) :
     // simple information, rien a remonter (GlitchTip #32).
     if (typeof COMMON_ERRORS !== "undefined" && msg === COMMON_ERRORS.edition_kept) { this.info(msg); return; }

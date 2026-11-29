@@ -93,7 +93,28 @@ export const RULES = [
   { key: 'chaos.mutants', mode: 'chaos', kind: 'extra', icon: '🧬', label: 'Cartes mutantes', desc: '10 % des cartes tirées muteront dans les 24 h : finition ou état qui change, en mieux ou en pire.', isNew: true },
   { key: 'chaos.glitchPack', mode: 'chaos', kind: 'extra', icon: '📦', label: 'Boosters glitchés', desc: 'Un booster sur cinq bugue : une carte hors-série en plus, de n’importe quelle extension, en édition Glitch.', isNew: true },
   { key: 'chaos.unstable', mode: 'chaos', kind: 'extra', icon: '🌀', label: 'Carte instable', desc: 'Une carte Glitch offerte par période Chaos, dont l’image et la finition changent chaque jour (figée à la fin du Chaos).', isNew: true },
-  { key: 'chaos.bugs', mode: 'chaos', kind: 'extra', icon: '🐛', label: 'Chasse aux bugs', desc: 'Des « bugs » volontaires se cachent dans l’interface (bouton qui fuit, texte à l’envers…) : les trouver rapporte des poussières.', isNew: true }
+  { key: 'chaos.bugs', mode: 'chaos', kind: 'extra', icon: '🐛', label: 'Chasse aux bugs', desc: 'Des « bugs » volontaires se cachent dans l’interface (bouton qui fuit, texte à l’envers…) : les trouver rapporte des poussières.', isNew: true },
+  // Exclusivites du 29 novembre 2026 (modex.js).
+  { key: 'hard.descent', mode: 'hard', kind: 'extra', icon: '⛏️', label: 'Descente sans retour', desc: 'Une fouille par jour : chaque palier plus bas grossit le butin (poussières, minéraux, boosters), un éboulement fait tout perdre. Remonte à temps !', isNew: true },
+  { key: 'hard.mercenary', mode: 'hard', kind: 'extra', icon: '🗡️', label: 'Contrats de mercenaire', desc: 'Des missions de 12 h pour les compagnons (niveau 10) : butin doublé et une pierre de braise, mais un risque de rentrer blessé (24 h sans travailler).', isNew: true },
+  { key: 'hard.wager', mode: 'hard', kind: 'extra', icon: '🎲', label: 'Pari du survivant', desc: 'Dans les 3 premiers jours, mise jusqu’à 5 boosters sur ton assiduité : ouvre un booster chaque jour jusqu’à la fin du Hard et récupère le double.', isNew: true },
+  { key: 'hard.auction', mode: 'hard', kind: 'extra', icon: '🔨', label: 'Enchère à l’aveugle', desc: 'Chaque semaine, une carte Braise arc-en-ciel en parfait état : mises cachées en poussières, le plus offrant l’emporte, les autres sont remboursés.', isNew: true },
+  { key: 'hard.raids', mode: 'hard', kind: 'malus', icon: '🦖', label: 'Raids sur l’enclos', desc: 'Un raptor attaque l’enclos une fois par jour : des dinos heureux et une mangeoire pleine le repoussent (pierre de braise), sinon il vole de la nourriture.', isNew: true },
+  { key: 'hard.rations', mode: 'hard', kind: 'extra', icon: '🥫', label: 'Rations de survie', desc: 'Une ration par jour (légumes, herbes, champignon) : 24 h à l’abri de l’usure des doublons et des malédictions.', isNew: true },
+  { key: 'hard.duel', mode: 'hard', kind: 'extra', icon: '⚔️', label: 'Duel de la semaine', desc: 'Un adversaire de niveau proche : le plus de points en cartes obtenues dans la semaine gagne un booster et une pierre de braise.', isNew: true },
+  { key: 'hard.amulet', mode: 'hard', kind: 'bonus', icon: '🔥', label: 'Amulette de braise', desc: 'Sertis tes pierres de braise (5 au plus) : chacune donne +1 % qu’une carte normale sorte en Holo, pour toujours.', isNew: true },
+  { key: 'hard.track', mode: 'hard', kind: 'extra', icon: '🏁', label: 'Piste Survivant', desc: '10 défis de la période Hard (descente, raids, duel, rations…) : poussières, boosters, pierres et un titre de braise.', isNew: true },
+  { key: 'hard.wanted', mode: 'hard', kind: 'extra', icon: '🎯', label: 'Avis de recherche', desc: 'Le premier du classement Hard est recherché : +15 % de réussite au larcin contre lui. S’il tient la semaine sans être volé : titre « Intouchable ».', isNew: true },
+  { key: 'chaos.swap', mode: 'chaos', kind: 'extra', icon: '🎰', label: 'Roulette d’échange', desc: 'Une fois par jour, mets un doublon en jeu : il s’échange contre le doublon d’un autre joueur, au hasard.', isNew: true },
+  { key: 'chaos.upsideDown', mode: 'chaos', kind: 'bonus', icon: '🙃', label: 'Monde à l’envers', desc: 'Parfois, un booster se retourne : ses raretés s’inversent (les communes deviennent légendaires…).', isNew: true },
+  { key: 'chaos.jobSwap', mode: 'chaos', kind: 'extra', icon: '🔄', label: 'Métiers échangés', desc: 'Chaque jour, deux compagnons échangent leur travail : leurs trouvailles viennent du lieu préféré de l’autre.', isNew: true },
+  { key: 'chaos.chimera', mode: 'chaos', kind: 'extra', icon: '🧪', label: 'Fusion chimère', desc: 'Fusionne deux doublons en une chimère (images et noms mêlés) pour ta galerie : 12 places.', isNew: true },
+  { key: 'chaos.mutantEggs', mode: 'chaos', kind: 'bonus', icon: '🥚', label: 'Œufs mutants', desc: 'Les œufs pondus pendant le Chaos donnent des dinos glitchés.', isNew: true },
+  { key: 'chaos.absurdCooking', mode: 'chaos', kind: 'bonus', icon: '👾', label: 'Cuisine absurde', desc: 'Une marmite inconnue peut donner un Plat glitché : un bonus fort, au hasard.', isNew: true },
+  { key: 'chaos.clock', mode: 'chaos', kind: 'extra', icon: '🕰️', label: 'Horloge détraquée', desc: 'Chaque heure, le jardin et les œufs de dinos vont deux fois plus vite… ou moins vite. Plante au bon moment !', isNew: true },
+  { key: 'chaos.ghostCard', mode: 'chaos', kind: 'extra', icon: '👻', label: 'Carte fantôme', desc: 'Une carte se dévoile à mesure que le serveur ouvre des boosters : tous ceux qui ont participé la reçoivent en Glitch.', isNew: true },
+  { key: 'chaos.trap404', mode: 'chaos', kind: 'extra', icon: '📡', label: 'Transmissions corrompues', desc: 'La page d’erreur cache parfois un booster égaré, et un code corrompu se glisse chaque jour dans le fil d’actu.', isNew: true },
+  { key: 'chaos.mutationVote', mode: 'chaos', kind: 'extra', icon: '🧬', label: 'Mutation votée', desc: 'Votez pour la carte qui mute demain : elle sort en édition Glitch toute la journée.', isNew: true },
 ];
 // Ou jouer chaque regle dans le jeu (page Mode du moment : bouton « Y aller »).
 const RULE_URLS = {
@@ -106,7 +127,9 @@ const RULE_URLS = {
   'chill.friends': 'profile.html#amis', 'chill.vacationCosmetics': 'profile.html#vacances', 'chill.exoticBook': 'profile.html#carnet', 'chill.vacationShop': 'profile.html#kiosque',
   'medium.bet': 'ouverture.html', 'medium.edge': 'ouverture.html', 'medium.contract': 'boutique.html', 'medium.stock': 'mode.html#md-stock', 'medium.draft': 'mode.html#md-draft', 'medium.questChain': 'mode.html#md-quest',
   'hard.ironman': 'mode.html#md-ironman', 'hard.bounty': 'mode.html#md-bounty', 'hard.cursed': 'mode.html#md-cursed', 'hard.theft': 'mode.html#md-theft', 'hard.leaderboard': 'communaute.html#metiers',
-  'chaos.vote': 'mode.html#md-vote', 'chaos.unstable': 'mode.html#md-unstable', 'chaos.bugs': 'mode.html#md-bugs'
+  'chaos.vote': 'mode.html#md-vote', 'chaos.unstable': 'mode.html#md-unstable', 'chaos.bugs': 'mode.html#md-bugs',
+  'hard.descent': 'mode.html#mx-descent', 'hard.mercenary': 'compagnons.html', 'hard.wager': 'mode.html#mx-wager', 'hard.auction': 'mode.html#mx-auction', 'hard.raids': 'jeux.html#dinos', 'hard.rations': 'mode.html#mx-ration', 'hard.duel': 'mode.html#mx-duel', 'hard.amulet': 'mode.html#mx-amulet', 'hard.track': 'mode.html#mx-track', 'hard.wanted': 'mode.html#mx-wanted',
+  'chaos.swap': 'mode.html#mx-swap', 'chaos.jobSwap': 'mode.html#mx-job', 'chaos.chimera': 'mode.html#mx-chimera', 'chaos.mutantEggs': 'jeux.html#dinos', 'chaos.absurdCooking': 'jeux.html#cuisine', 'chaos.clock': 'mode.html#mx-clock', 'chaos.ghostCard': 'mode.html#mx-ghost', 'chaos.trap404': 'mode.html#mx-trap', 'chaos.mutationVote': 'mode.html#mx-mutation'
 };
 for (const r of RULES) if (RULE_URLS[r.key]) r.url = RULE_URLS[r.key];
 export const RULE = Object.fromEntries(RULES.map((r) => [r.key, r]));

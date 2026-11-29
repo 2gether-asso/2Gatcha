@@ -18,6 +18,7 @@
 import { ok, fail, userById, now, parisDay, parseJson } from './common.js';
 import { setting } from './settings.js';
 import { ruleOn } from './moderules.js';
+import { trackBump } from './modex.js';
 import { weekKey } from './levels.js';
 import { MINERALS, mineralsOf } from './digdepth.js';
 import { pantryFields } from './cooking.js';
@@ -423,7 +424,7 @@ function view(store, user, extra = {}) {
     gems: forbidden ? (() => { const mins = mineralsOf(user); return MINERALS.filter((m) => m.tier >= 3 && Number(mins[m.key]) > 0).map((m) => ({ key: m.key, name: m.name, tier: m.tier, n: Number(mins[m.key]) })); })() : [],
     frags: Number(user.PetFrags) || 0, stardust: Number(user.StardustCount) || 0, respecDust: setting(store, 'CompanionRespecDust'),
     places: places.map((p) => ({ key: p.key, label: p.label, icon: p.icon, desc: p.desc, fav: [p.fav, ...(p.also || [])].filter(Boolean), night: !!p.night, open: !p.night || isNight(store) })),
-    hours: MISSION_HOURS, longAt: 10, missionXp: setting(store, 'CompanionMissionXpPerHour'),
+    hours: ruleOn(store, 'hard.mercenary') ? [...MISSION_HOURS, 12] : MISSION_HOURS, mercenary: ruleOn(store, 'hard.mercenary') ? { hours: 12, injury: Math.round(setting(store, 'HardMercInjury') * 100) } : null, longAt: 10, missionXp: setting(store, 'CompanionMissionXpPerHour'),
     friends: pairs,
     souvenirs: Object.entries(SOUVENIRS).filter(([k]) => places.some((p) => p.key === k)).map(([k, s]) => ({ place: k, label: (PLACES.find((p) => p.key === k) || {}).label, title: s.title, items: s.items.map(([x, name, icon]) => ({ key: x, label: name, icon, n: Number(c.souv[`${k}:${x}`]) || 0 })), done: s.items.every(([x]) => c.souv[`${k}:${x}`]) })),
     souvSetDust: SOUV_SET_DUST, souvAllDust: SOUV_ALL_DUST, souvAll: !!c.souvAll,
@@ -497,7 +498,7 @@ function claimMission(store, user, pet, c) {
   const fk = duo ? pairKey(pet, duo) : null;
   const flv = fk ? friendLevel(c.friend[fk]) : 0;
   const fav = team.some((x) => place.fav === x || (place.also || []).includes(x));
-  let rolls = Math.max(1, Math.round(m.hours / 2));
+  let rolls = Math.max(1, Math.round(m.hours / 2)) * (m.merc ? 2 : 1);
   if (duo) rolls += Math.ceil(rolls / 2) + (Math.random() < flv * 0.1 ? 1 : 0);
   let fields = {};
   const all = [];
@@ -529,11 +530,23 @@ function claimMission(store, user, pet, c) {
     delete c.mission[x];
   }
   if (fk) c.friend[fk] = (Number(c.friend[fk]) || 0) + m.hours * 10;
+  // Contrat de mercenaire (modex.js) : une pierre de braise, et parfois une blessure (24 h sans travailler).
+  let injured = false;
+  if (m.merc) {
+    fields.EmberStones = (Number(user.EmberStones) || 0) + 1;
+    extra.push({ icon: '🔥', label: 'pierre de braise', n: 1 });
+    if (Math.random() < setting(store, 'HardMercInjury')) {
+      injured = true;
+      Object.assign(fields, shiftWork({ ...user, ...fields }, pet, 24 * 3600));
+      c.restUntil[pet] = Math.max(Number(c.restUntil[pet]) || 0, now() + 24 * 3600);
+    }
+    trackBump(store, user.id, 'merc', 1);
+  }
   const names = team.map(label).join(' et ');
   const story = duo ? `${label(pet)} ${pick(place.story)}, pendant que ${label(duo)} ${pick(place.story)}.` : `${label(pet)} ${pick(place.story)}.`;
   logLine(c, pet, `${names} ${duo ? 'sont rentrés' : `est rentré${PETS[pet].fem ? 'e' : ''}`} de mission (${place.label}, ${m.hours} h).`);
   fields.Companions = compJson(c);
-  return { fields, report: { pet, duo, place: place.key, placeLabel: place.label, placeIcon: place.icon, hours: m.hours, story, event: event ? `${label(pet)} ${event} !` : null, items: [...items, ...extra], souvenir, xp: Math.round(xpEach), levelUps, friendLevel: fk ? friendLevel(c.friend[fk]) : null } };
+  return { fields, report: { pet, duo, place: place.key, placeLabel: place.label, placeIcon: place.icon, hours: m.hours, story, event: event ? `${label(pet)} ${event} !` : null, items: [...items, ...extra], souvenir, xp: Math.round(xpEach), levelUps, friendLevel: fk ? friendLevel(c.friend[fk]) : null, ...(m.merc ? { merc: true, injured } : {}) } };
 }
 
 function handle({ store, body }) {
@@ -635,7 +648,10 @@ function handle({ store, body }) {
       claimed = claimed || r.report;
     }
     const hours = Number(body.hours);
-    if (!MISSION_HOURS.includes(hours)) return fail('unknown_duration');
+    // Contrat de mercenaire (mode Hard, modex.js) : 12 h, seul.
+    const merc = hours === 12 && ruleOn(store, 'hard.mercenary');
+    if (!MISSION_HOURS.includes(hours) && !merc) return fail('unknown_duration');
+    if (merc && body.duo) return fail('duo_unavailable');
     if (hours >= 8 && level < 10) return fail('level_too_low', 400, { need: 10 });
     const place = placesOf(store).find((p) => p.key === String(body.place || ''));
     if (!place) return fail('unknown_place');
@@ -645,7 +661,7 @@ function handle({ store, body }) {
     // Travail decale de la mission plus la pause du retour (avis #92).
     const d = hours * 3600, rest = missionRest(hours);
     const fields = { ...shiftWork(user, pet, d + rest), ...(duo ? shiftWork(user, duo, d + rest) : {}) };
-    c.mission[pet] = { place: place.key, hours, start: t, end: t + d, back: t + d + rest, ...(duo ? { duo } : {}) };
+    c.mission[pet] = { place: place.key, hours, start: t, end: t + d, back: t + d + rest, ...(duo ? { duo } : {}), ...(merc ? { merc: true } : {}) };
     if (duo) c.mission[duo] = { lead: pet, start: t, end: t + d, back: t + d + rest };
     delete c.restUntil[pet];
     if (duo) delete c.restUntil[duo];

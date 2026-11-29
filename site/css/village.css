@@ -5,6 +5,7 @@
 #village-pane > * + * { margin-top: 20px; }
 .vg-h { font-family: var(--font-display); font-size: 1.05rem; margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .vg-h small { font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; color: var(--text-dim); }
+.vg-feed-all { margin-left: auto; font-size: .8rem; padding: 4px 12px; font-family: var(--font-body); }
 
 /* Tournee */
 .vg-tour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 16px 18px; border-radius: var(--radius-lg, 18px);
@@ -142,3 +143,8 @@ body.jeux-in-game #main-content > .panel > .gh-btn { float: none; position: abso
   .dig-tile { border-radius: 8px; font-size: 1rem; }
   .dig-tile .dig-treasure-icon, .dig-tile .dig-partial-icon { font-size: clamp(0.85rem, 4.4vw, 1.2rem); }
 }
+/* Comptoir du pecheur (2026-11-29) */
+.vg-trade { margin-top: 8px; }
+.vg-trade-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .85rem; }
+.vg-trade-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.vg-trade-list button { padding: 2px 10px; font-size: .8rem; margin-left: 4px; }

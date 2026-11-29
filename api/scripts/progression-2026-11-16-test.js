@@ -194,7 +194,9 @@ await test('distributeur : achat, remplissage, repas servis en retard, pas de mo
   const f = post('dino', { userId: user.id, action: 'feederFill' });
   assert.equal(f.status, 200, JSON.stringify(f.json));
   assert.equal(f.json.feeder.count, 30, 'capacite 30 au niveau 1');
-  assert.equal(me().Worms, 40, 'les 30 vers de reserve ne partent pas (et il restait de la place pour 0)');
+  // « Un peu de tout » sert chaque nourriture a tour de role (2026-11-29) ; les 30 vers de reserve restent.
+  assert.ok(Number(me().Worms) >= 30, 'les 30 vers de reserve ne partent pas');
+  assert.ok(['fish', 'seaweed', 'shrimp'].every((k) => Number(JSON.parse(me().DinoFeeder).stock[k]) > 0), 'un peu de tout');
   // 5 jours sans visite : sans distributeur il serait mort.
   const old = t() - 5 * 86400;
   store.update('Users', user.id, { Dinos: JSON.stringify([dino(1, { at: old, food: 80, happy: 100 })]) });

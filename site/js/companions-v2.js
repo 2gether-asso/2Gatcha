@@ -140,7 +140,7 @@
     const lu = Object.entries(r.levelUps || {}).map(([k, v]) => `${nameOf(k)} passe au niveau ${v} !`).join(" ");
     return `<div class="cp-report"><button type="button" class="cp-x" data-cp-close aria-label="Fermer">×</button>
       <h3>${r.placeIcon} Retour de mission : ${esc(r.placeLabel)} (${r.hours} h)</h3>
-      <p class="cp-story">${esc(r.story)}</p>${r.event ? `<p class="cp-event">✨ ${esc(r.event)}</p>` : ""}
+      <p class="cp-story">${esc(r.story)}</p>${r.event ? `<p class="cp-event">✨ ${esc(r.event)}</p>` : ""}${r.merc ? `<p class="cp-event">${r.injured ? "🩹 Blessé pendant le contrat : il se repose 24 h avant de reprendre le travail." : "🗡️ Contrat rempli sans une égratignure !"}</p>` : ""}
       <ul class="cp-loot">${r.items.map((it) => `<li>${it.img ? `<img src="assets/${encodeURI(it.img)}" alt="" />` : `<span>${it.icon}</span>`}<b>+${it.n}</b> ${esc(it.label)}</li>`).join("")}</ul>
       <p class="cp-muted">+${r.xp} XP${r.duo ? " chacun" : ""}${r.friendLevel != null ? ` · amitié niveau ${r.friendLevel}` : ""}${lu ? ` · ${lu}` : ""}</p>
       ${r.souvenir ? `<p class="cp-souv">${r.souvenir.icon} Souvenir : <b>${esc(r.souvenir.label)}</b>${r.souvenir.first ? " (nouveau !)" : ""}${r.souvenir.setDone ? ` · série complète : titre « ${esc(r.souvenir.setDone.title)} » et +${r.souvenir.setDone.dust} ✨` : ""}</p>` : ""}</div>`;
@@ -161,7 +161,8 @@
       ${free.length ? `<div class="cp-form">
         <label>Qui part ?<select id="cp-f-pet">${free.map((p) => `<option value="${p.pet}" ${p.pet === form.pet ? "selected" : ""}>${p.icon} ${esc(p.label)} (niv. ${p.level})</option>`).join("")}</select></label>
         <label>Avec (duo)<select id="cp-f-duo"><option value="">Seul${lead && lead.fem ? "e" : ""}</option>${free.filter((p) => p.pet !== form.pet).map((p) => `<option value="${p.pet}" ${p.pet === form.duo ? "selected" : ""}>${p.icon} ${esc(p.label)}</option>`).join("")}</select></label>
-        <div class="cp-hours" role="radiogroup" aria-label="Durée">${data.hours.map((h) => `<button type="button" role="radio" aria-checked="${form.hours === h}" class="${form.hours === h ? "on" : ""}" data-cp-hours="${h}" ${h >= 8 && !canLong ? `disabled title="Niveau ${data.longAt} requis"` : ""}>${h} h</button>`).join("")}</div>
+        <div class="cp-hours" role="radiogroup" aria-label="Durée">${data.hours.map((h) => `<button type="button" role="radio" aria-checked="${form.hours === h}" class="${form.hours === h ? "on" : ""}" data-cp-hours="${h}" ${h >= 8 && !canLong ? `disabled title="Niveau ${data.longAt} requis"` : h === 12 && form.duo ? `disabled title="Un contrat se fait seul"` : ""}>${h === 12 ? "🗡️ " : ""}${h} h</button>`).join("")}</div>
+        ${data.mercenary && form.hours === 12 ? `<p class="cp-merc">🗡️ <b>Contrat de mercenaire</b> (mode Hard) : butin doublé et une pierre de braise, mais ${data.mercenary.injury} % de risque de rentrer blessé (24 h sans travailler). Seul, sans duo.</p>` : ""}
       </div>
       <div class="cp-places">${places.map((p) => `<button type="button" class="cp-place ${p.key === form.place ? "on" : ""}" data-cp-place="${p.key}" ${p.open ? "" : "disabled"}>
         <span>${p.icon}</span><b>${esc(p.label)}</b><small>${esc(p.desc)}</small>${p.fav.some((f) => f === form.pet || f === form.duo) ? `<em>❤️ lieu préféré</em>` : ""}${p.night && !p.open ? `<em>🌙 la nuit seulement</em>` : ""}</button>`).join("")}</div>
@@ -229,12 +230,19 @@
     if (d.cpGesture) {
       if (busy) return;
       busy = true;
+      el.disabled = true;
       try {
         const r = await API.post("pets", { userId: Session.userId, action: d.cpGesture, pet: d.pet });
         Toast.success(`${r.moodHit ? "💖 C'était son envie du jour ! " : ""}+${r.gained} 💗${r.petXp ? ` · +${r.petXp} XP` : ""}${r.souvenir ? ` · souvenir : ${r.souvenir.icon} ${r.souvenir.label}` : ""}${r.levelUp ? ` · niveau ${r.levelUp} !` : ""}`);
-      } catch (x) { Toast.error(friendlyError(x)); }
+      } catch (x) {
+        // Bouton encore affiche pendant le rechargement (double clic) : la fiche
+        // etait en retard, simple information (GlitchTip #89).
+        if (x && (x.code === "daily_limit" || x.code === "pet_cooldown")) Toast.info(x.code === "daily_limit" ? "Plus de friandise aujourd'hui : reviens demain !" : "Encore un peu de patience avant le prochain geste.");
+        else Toast.error(friendlyError(x));
+      }
+      // On garde la main jusqu'a la fiche a jour : plus de clic sur un bouton perime.
+      try { await load(); } catch (x) { /* load gere ses erreurs */ }
       busy = false;
-      load();
       return;
     }
     if (d.cpTab) { tab = d.cpTab; try { localStorage.setItem(TAB_KEY, tab); } catch (x) { /* stockage indisponible */ } render(); return; }

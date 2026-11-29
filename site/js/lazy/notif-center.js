@@ -138,6 +138,12 @@ const NotifCenter = (function () {
         refresh();
         return;
       }
+      // Recolte / recompense deja prise (Noisette, autre onglet, liste en retard) : on recharge sans erreur (GlitchTip #110).
+      if (/^(nothing_ready|nothing_to_claim|already_claimed|no_expedition)$/.test(e && e.code)) {
+        Toast.info(e.code === "nothing_ready" ? "Rien à récolter : c'est déjà fait (Noisette est peut-être passée)." : "Déjà récupéré : la liste est à jour.");
+        refresh();
+        return;
+      }
       Toast.error(typeof friendlyError === "function" ? friendlyError(e) : e.message);
     }
   }

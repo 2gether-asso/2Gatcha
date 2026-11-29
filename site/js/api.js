@@ -307,6 +307,13 @@ const API = {
         // "Deja recupere" (bouton reste affiche apres une recuperation
         // ailleurs, double clic...) : pas une vraie erreur pour le joueur.
         if (this.BENIGN_ERRORS[data.error]) this._lastBenign = { code: data.error, at: Date.now() };
+        // Refus attendu sur un ecran en retard (compagnon parti en mission,
+        // limite deja atteinte, recolte deja faite...) : le toast qui suit est
+        // une information, rien a remonter, et la page se recharge (api:stale).
+        else if (this.STALE_ERRORS.has(data.error)) {
+          this._lastStale = { code: data.error, name, at: Date.now() };
+          setTimeout(() => window.dispatchEvent(new CustomEvent("api:stale", { detail: { name, code: data.error, data } })), 0);
+        }
         throw err;
       }
       this._announce(data);
@@ -320,12 +327,21 @@ const API = {
     }
   },
 
+  // Refus attendus (2026-11-29) : rien de casse, l'ecran etait en retard.
+  STALE_ERRORS: new Set([
+    "pet_on_mission", "pet_cooldown", "daily_limit", "weekly_cap", "already_walked", "nobody_to_walk", "place_closed",
+    "dog_max_time", "cat_max_time", "bunny_max_time", "mole_max_time", "rat_max_time", "dog_tired",
+    "nothing_ready", "no_free_plot", "nothing_to_fertilize", "nothing_to_clean", "nothing_to_collect", "nothing_to_feed",
+    "tile_already_dug", "egg_not_ready", "already_running", "already_done", "already_owned", "no_expedition", "trade_not_pending", "offer_no_longer_available"
+  ]),
   BENIGN_ERRORS: { nothing_to_claim: "Rien à récupérer : c'est déjà fait.", already_claimed: "Déjà récupéré.", already_rerolled: "Déjà fait aujourd'hui.", goal_not_reached: "L'objectif n'est pas encore atteint." },
 
   // Annonces renvoyees par l'API apres une action (defi accompli, succes
   // secret, objectif commun atteint...) : un toast chacune.
   _announce(data) {
     if (!data || typeof Toast === "undefined") return;
+    // Exclusivites Hard / Chaos a l'ouverture (modex.js : amulette, booster a l'envers, mutation).
+    if (Array.isArray(data.modeXNotes)) data.modeXNotes.slice(0, 4).forEach((n, i) => setTimeout(() => Toast.info(`${n.icon} ${escHtml(n.text)}`), 1200 + i * 900));
     // Bonus personnels appliques apres coup (heure de chance, de, talents...).
     if (Array.isArray(data.bonuses) && data.bonuses.length) {
       const pos = data.bonuses.filter((b) => b.dust > 0);
@@ -360,7 +376,10 @@ const API = {
       await new Promise((r) => setTimeout(r, 700));
       try { return await fn(); } catch (e2) {
         // Page de maintenance : le serveur est arrete expres, rien a signaler (GlitchTip #91).
-        if (e2 instanceof TypeError && !this._netReported[name] && typeof Monitor !== "undefined" && !location.pathname.endsWith("maintenance.html")) {
+        // Page quittee ou en arriere-plan (Firefox coupe les requetes en cours
+        // et renvoie « NetworkError », GlitchTip #112) : rien a signaler non plus.
+        const leaving = API._leaving || (typeof document !== "undefined" && document.visibilityState === "hidden");
+        if (e2 instanceof TypeError && !leaving && !this._netReported[name] && typeof Monitor !== "undefined" && !location.pathname.endsWith("maintenance.html")) {
           this._netReported[name] = true;
           Monitor.capture(new Error(`Lecture ${name} coupée : ${e2.message}`), { endpoint: name, via: "network", page: location.pathname.split("/").pop() + location.hash });
         }
@@ -989,6 +1008,9 @@ const API = {
   modeRules() { return this.get("modeRules"); },
   vacation(userId, action = "status", params = {}) { return this.post("vacation", { userId, action, ...params }); },
   modeExtra(userId, action = "status", params = {}) { return this.post("modeExtra", { userId, action, ...params }); },
+  baitExchange(userId, action = "status", params = {}) { return this.post("baitExchange", { userId, action, ...params }); },
+  advent(userId, action = "status", params = {}) { return this.post("advent", { userId, action, ...params }); },
+  modeX(userId, action = "status", params = {}) { return this.post("modeX", { userId, action, ...params }); },
   draft(userId, action = "status", params = {}) { return this.post("draft", { userId, action, ...params }); },
   skyTree(userId, action = "status", key) { return this.post("skyTree", { userId, action, key }); },
   pets(userId, action = "status", pet) { return this.post("pets", { userId, action, pet }); },
@@ -1024,3 +1046,26 @@ const API = {
     return this.post("push", { userId, action, subscription });
   }
 };
+
+// Page en train d'etre quittee : les lectures coupees ne sont pas des pannes (GlitchTip #112).
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => { API._leaving = true; });
+  window.addEventListener("beforeunload", () => { API._leaving = true; });
+  window.addEventListener("pageshow", () => { API._leaving = false; });
+}
+
+// Ecran en retard (api:stale) : on recharge le jeu concerne, et les pastilles
+// des pages qui ecoutent deja les recuperations (village, accueil, resume).
+if (typeof window !== "undefined") {
+  const STALE_RELOAD = {
+    garden: "loadGarden", archeo: "loadArcheo", fishing: "loadFishing", cat: "loadFishing", dig: "loadDig", "use-bone": "loadDig", dino: "loadDinos"
+  };
+  window.addEventListener("api:stale", (e) => {
+    const d = (e && e.detail) || {};
+    try { if (API.invalidate) API.invalidate(); } catch (x) { /* cache absent */ }
+    const fn = STALE_RELOAD[d.name] && window[STALE_RELOAD[d.name]];
+    if (typeof fn === "function") setTimeout(() => { try { fn(); } catch (x) { /* la page se mettra a jour plus tard */ } }, 300);
+    if (d.name === "cook" && window.Kitchen) setTimeout(() => window.Kitchen.load(), 300);
+    window.dispatchEvent(new CustomEvent("api:claimed", { detail: { name: d.name, stale: true } }));
+  });
+}

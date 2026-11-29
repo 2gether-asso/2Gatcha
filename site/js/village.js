@@ -199,6 +199,10 @@
     const m = d.archeo && d.archeo.mole;
     if (m && adopted("pistache")) list.push({ pet: "pistache", icon: "&#129428;", name: "Pistache", job: "nettoie les blocs de l'atelier", tab: "archeo", secs: m.secondsLeft || 0, max: (m.maxMinutes || 1440) * 60, food: m.grubs || 0, foodIcon: "&#128027;", foodName: ["ver blanc", "vers blancs"], per: m.minutesPerGrub || 60,
       room: Math.floor(((m.maxMinutes || 1440) * 60 - (m.secondsLeft || 0)) / ((m.minutesPerGrub || 60) * 60)) });
+    // Poivre le rat (cuisine) : oublie de la liste (avis #108, 2026-11-29).
+    const r = d.cook && d.cook.enabled !== false && d.cook.rat;
+    if (r && adopted("poivre")) list.push({ pet: "poivre", icon: "&#128000;", name: "Poivre", job: "cuisine avec le garde-manger", tab: "cook", secs: r.secondsLeft || 0, max: (r.maxMinutes || 1440) * 60, food: r.cheese || 0, foodIcon: "&#129472;", foodName: ["fromage", "fromages"], per: r.minutesPerCheese || 120,
+      room: Math.floor(((r.maxMinutes || 1440) * 60 - (r.secondsLeft || 0)) / ((r.minutesPerCheese || 120) * 60)) });
     list.forEach((p) => { p.love = love[p.pet] || null; p.can = Math.max(0, Math.min(p.food, p.room)); });
     return list;
   }
@@ -206,11 +210,12 @@
     milo: async (n) => { for (let i = 0; i < n; i++) await API.useBone(uid()); },
     moka: (n) => API.catFeed(uid(), n),
     noisette: (n) => API.garden(uid(), "bunnyFeed", { count: n }),
-    pistache: (n) => API.archeo(uid(), "moleFeed", { count: n })
+    pistache: (n) => API.archeo(uid(), "moleFeed", { count: n }),
+    poivre: (n) => API.cook(uid(), "ratFeed", { count: n })
   };
   const FEED_ERR = {
     no_bone: "Il te faut un os.", dog_max_time: "Milo a déjà assez de travail.", dog_tired: "Milo se repose.", no_cat_fish: "Plus de poisson pour Moka.", cat_max_time: "Moka a déjà assez de travail.",
-    no_carrot: "Plus de carottes.", bunny_max_time: "Noisette a déjà assez de travail.", no_grub: "Plus de vers blancs.", mole_max_time: "Pistache a déjà assez de travail."
+    no_carrot: "Plus de carottes.", bunny_max_time: "Noisette a déjà assez de travail.", no_grub: "Plus de vers blancs.", mole_max_time: "Pistache a déjà assez de travail.", no_cheese: "Plus de fromage.", rat_max_time: "Poivre a déjà assez de travail.", pet_on_mission: "Il est en mission : il reprendra le travail à son retour."
   };
   async function feed(pet, n, btn) {
     if (busy) return;
@@ -223,12 +228,58 @@
     } catch (e) {
       // Jauge affichee en retard (travail donne ailleurs entre-temps) : on le
       // dit et la jauge se recharge juste apres ; rien a signaler (GlitchTip #90).
-      if (/_max_time$/.test(e.code || "")) Toast.info(FEED_ERR[e.code] || "Déjà assez de travail.");
+      if (/_max_time$|^pet_on_mission$/.test(e.code || "")) Toast.info(FEED_ERR[e.code] || "Déjà assez de travail.");
       else Toast.error(FEED_ERR[e.code] || friendlyError(e));
     }
     busy = false;
     API.invalidate && API.invalidate();
     await load();
+  }
+
+  // Tout nourrir (2026-11-29) : chaque compagnon recoit ce qu'il peut prendre
+  // (sa reserve, dans la limite de ses 24 h). Un compagnon en mission ou deja
+  // plein est passe sans erreur.
+  async function feedAll(btn) {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true;
+    const done = [], skipped = [];
+    for (const p of pets().filter((x) => x.can >= 1 && !x.tired)) {
+      try { await FEED[p.pet](p.can); done.push(`${p.icon} +${hoursTxt(p.can * p.per)}`); }
+      catch (e) { skipped.push(p.name); if (!API.STALE_ERRORS.has(e.code) && !/^no_/.test(e.code || "")) Toast.error(`${p.name} : ${FEED_ERR[e.code] || friendlyError(e)}`); }
+    }
+    API._lastStale = null;
+    if (done.length) Toast.success(mask(`Tout le monde se met au travail : ${done.join(" · ")}${skipped.length ? ` (${skipped.join(", ")} : pas cette fois)` : ""}`));
+    else Toast.info("Personne n'avait de place pour plus de travail.");
+    busy = false;
+    API.invalidate && API.invalidate();
+    await load();
+  }
+
+  // Comptoir du pecheur (2026-11-29, api bait.js) : vers et appats dores en trop.
+  async function tradeOpen(kind) {
+    const box = document.querySelector(`[data-vg-trade="${kind}"]`);
+    if (!box) return;
+    box.innerHTML = '<span class="spinner qs-spin"></span>';
+    try {
+      const st = await API.baitExchange(uid());
+      const list = st.offers.filter((o) => o.from === kind);
+      box.innerHTML = `<ul class="vg-trade-list">${list.map((o) => `<li><span>${o.cost} ${kind === "worm" ? "🪱" : "✨"} → 1 ${o.icon} ${esc(o.label)}${o.left != null ? ` <small>(encore ${o.left} cette semaine)</small>` : ""}</span>
+        <span><button type="button" class="btn-secondary" data-vg-trade-do="${o.key}" data-n="1" ${o.max >= 1 ? "" : "disabled"}>×1</button>${o.max > 1 ? `<button type="button" class="btn-ghost" data-vg-trade-do="${o.key}" data-n="${o.max}">×${o.max}</button>` : ""}</span></li>`).join("")}</ul>`;
+    } catch (e) { box.innerHTML = `<small class="muted">${esc(friendlyError(e))}</small>`; }
+  }
+  async function tradeDo(key, n, btn) {
+    btn.disabled = true;
+    try {
+      const r = await API.baitExchange(uid(), key, { n });
+      Toast.success(`🎣 Comptoir : +${r.exchanged.n} ${r.exchanged.icon} ${esc(r.exchanged.label)} !`);
+      if (key === "booster" && typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
+    } catch (e) { Toast.error({ weekly_cap: "Limite de la semaine atteinte.", not_enough_worms: "Pas assez de vers.", not_enough_bait: "Pas assez d'appâts dorés." }[e.code] || friendlyError(e)); }
+    API.invalidate && API.invalidate();
+    await load();
+    const kind = key === "compost" || key === "catfish" ? "worm" : "bait";
+    const d = document.querySelector(`[data-vg-trade="${kind}"]`);
+    if (d) { d.closest("details").open = true; tradeOpen(kind); }
   }
 
   // ------------------------------------------------------------ sac
@@ -272,7 +323,8 @@
       </button>`).join("")}</div>`;
 
     const pe = pets();
-    $("vg-pets").innerHTML = pe.length ? `<h2 class="vg-h">Les compagnons <small>24 h de travail au plus</small></h2><div class="vg-pets">${pe.map((p) => {
+    const hungry = pe.filter((p) => p.can >= 1 && !p.tired);
+    $("vg-pets").innerHTML = pe.length ? `<h2 class="vg-h">Les compagnons <small>24 h de travail au plus</small>${hungry.length > 1 ? `<button type="button" class="btn vg-feed-all" data-vg-feed-all ${busy ? "disabled" : ""}>&#127869;&#65039; Tout nourrir (${hungry.length})</button>` : ""}</h2><div class="vg-pets">${pe.map((p) => {
       const pct = Math.min(100, Math.round((p.secs / p.max) * 100));
       const state = p.tired > 0 ? `Se repose encore ${left(p.tired)}` : p.secs > 0 ? `Travaille encore ${left(p.secs)}` : "Au repos";
       return `<div class="vg-pet ${p.secs > 0 ? "working" : ""}">
@@ -292,7 +344,7 @@
     const items = bag();
     $("vg-bag").innerHTML = items.length ? `<h2 class="vg-h">Mon sac</h2><div class="vg-bag">${items.map((it) => `
       <details class="vg-item ${it.n ? "" : "empty"}"><summary><span class="vg-item-ico" aria-hidden="true">${it.icon}</span><b>${fmtNum(it.n)}</b><span>${esc(it.name)}</span></summary>
-        <p>${esc(it.use)}${it.where ? `<br><span class="muted">Où en trouver : ${esc(it.where)}</span>` : ""}</p></details>`).join("")}</div>` : "";
+        <p>${esc(it.use)}${it.where ? `<br><span class="muted">Où en trouver : ${esc(it.where)}</span>` : ""}</p>${it.k === "worm" || it.k === "bait" ? `<div class="vg-trade" data-vg-trade="${it.k}"><button type="button" class="btn-secondary" data-vg-trade-open="${it.k}">🎣 Comptoir du pêcheur</button></div>` : ""}</details>`).join("")}</div>` : "";
   }
 
   // ------------------------------------------------------------ evenements
@@ -304,6 +356,12 @@
     }
     const t = e.target.closest("#vg-tour-btn");
     if (t && !t.disabled) { runTour(t); return; }
+    const to = e.target.closest("[data-vg-trade-open]");
+    if (to) { tradeOpen(to.dataset.vgTradeOpen); return; }
+    const tx = e.target.closest("[data-vg-trade-do]");
+    if (tx && !tx.disabled) { tradeDo(tx.dataset.vgTradeDo, Number(tx.dataset.n) || 1, tx); return; }
+    const fa = e.target.closest("[data-vg-feed-all]");
+    if (fa && !fa.disabled) { feedAll(fa); return; }
     const f = e.target.closest("[data-vg-feed]");
     if (f && !f.disabled) { feed(f.dataset.vgFeed, Number(f.dataset.n) || 1, f); return; }
     const g = e.target.closest("[data-vg-go]");

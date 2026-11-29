@@ -164,7 +164,9 @@
       bump();
     } catch (err) {
       b.disabled = false;
-      Toast.error(c.err[err.code] || friendlyError(err));
+      // Jauge en retard (travail donne ailleurs) : information, rien a remonter.
+      if (/_max_time$/.test(err.code || "")) { Toast.info(c.err[err.code] || "Déjà assez de travail."); c.reload(); }
+      else Toast.error(c.err[err.code] || friendlyError(err));
     }
   });
 
@@ -212,6 +214,7 @@
     zone.innerHTML = `
       <div class="walk-sky ${st.night ? "night" : "day"}" aria-hidden="true"><span class="walk-orb"></span>${st.night ? "<i></i><i></i><i></i><i></i><i></i>" : ""}</div>
       <h3 class="walk-h">Qui vient se promener ? <small class="muted">${free.length ? `${plural(free.length, "balade", "balades")} encore aujourd'hui` : "tout le monde s'est promené aujourd'hui, à demain !"}</small></h3>
+      ${free.length > 1 ? walkAllHtml(st, free) : ""}
       <div class="walk-pets" role="radiogroup" aria-label="Compagnon">
         ${st.pets.map((p) => `<button type="button" role="radio" class="walk-pet ${p.pet === walkPet ? "on" : ""} ${p.walked ? "done" : ""}" data-walk-pet="${p.pet}" aria-checked="${p.pet === walkPet}">
           <span class="walk-pet-ico" aria-hidden="true">${p.icon}</span>
@@ -271,6 +274,47 @@
     }
   }
 
+  // Depart groupe : lieu propose par le serveur (envie du jour, sinon lieu
+  // prefere), modifiable pour chacun avant de valider (walkPlan).
+  const walkPlan = {};
+  let walkPlanOpen = false;
+  function walkAllHtml(st, free) {
+    const open = st.places.filter((pl) => pl.open);
+    const rows = free.map((p) => {
+      const cur = walkPlan[p.pet] && open.some((pl) => pl.key === walkPlan[p.pet]) ? walkPlan[p.pet] : p.suggest || (open[0] || {}).key;
+      walkPlan[p.pet] = cur;
+      return `<label class="walk-plan-row"><span>${p.icon} ${esc(p.label)}</span><select data-walk-plan="${p.pet}">${open.map((pl) => `<option value="${pl.key}" ${pl.key === cur ? "selected" : ""}>${pl.icon} ${esc(pl.label)}${pl.key === p.fav ? " ⭐" : ""}${pl.key === p.suggest && pl.key !== p.fav ? " 💭" : ""}</option>`).join("")}</select></label>`;
+    }).join("");
+    return `<details class="walk-all" ${walkPlanOpen ? "open" : ""}><summary><span class="btn">&#128062; Tout le monde en promenade (${free.length})</span><small class="muted">Chacun part vers son envie du jour 💭, sinon son lieu préféré ⭐ : modifiable ici.</small></summary>
+      <div class="walk-plan">${rows}</div>
+      <button type="button" class="btn" data-walk-all ${walkBusy ? "disabled" : ""}>Partir tous ensemble</button></details>`;
+  }
+  document.addEventListener("change", (e) => { const sel = e.target.closest("[data-walk-plan]"); if (sel) walkPlan[sel.dataset.walkPlan] = sel.value; });
+  document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("walk-all")) walkPlanOpen = e.target.open; }, true);
+
+  // Tout le monde en promenade (avis #114, 2026-11-29) : une seule requete.
+  async function goWalkAll() {
+    if (walkBusy) return;
+    walkBusy = true;
+    renderWalk();
+    try {
+      const res = await API.walk(uid(), "goAll", { places: { ...walkPlan } });
+      walkSt = res;
+      walkBusy = false;
+      const rows = (res.walks || []).map((w) => `<li><b>${w.icon} ${esc(w.label)}</b> ${w.placeIcon} <small>${esc(w.placeLabel)}${w.fav ? " &#11088;" : ""}${w.moodHit ? " &#128150;" : ""}</small> : ${w.items.map((it) => `${it.img ? `<img class="ico-token" src="assets/${esc(it.img)}" alt="" />` : it.icon} +${it.n} ${esc(it.label)}`).join(", ")}</li>`).join("");
+      renderWalk(`<div class="walk-result" role="status"><div class="walk-result-title">&#128062; Tout le monde rentre de promenade !</div><ul class="walk-all-list">${rows}</ul></div>`);
+      Toast.success(`&#128062; ${plural((res.walks || []).length, "compagnon rentre", "compagnons rentrent")} de promenade !`);
+      petsReload();
+      bump();
+    } catch (e) {
+      walkBusy = false;
+      if (e.data && e.data.places) walkSt = e.data;
+      if (e.code === "nobody_to_walk") Toast.info("Tout le monde s'est déjà promené (ou est en mission).");
+      else Toast.error({ walk_closed: "Les promenades sont en pause." }[e.code] || friendlyError(e));
+      renderWalk();
+    }
+  }
+
   // ---------------------------------------------------------- cuisine
   // V2 (2026-11-06) : js/kitchen.js.
   const loadCook = () => { if (window.Kitchen) Kitchen.load(); };
@@ -278,6 +322,8 @@
   document.addEventListener("click", (e) => {
     const p = e.target.closest("[data-walk-pet]");
     if (p) { walkPet = p.dataset.walkPet; renderWalk(); return; }
+    const all = e.target.closest("[data-walk-all]");
+    if (all && !all.disabled) { goWalkAll(); return; }
     const g = e.target.closest("[data-walk-go]");
     if (g && !g.disabled) goWalk(g.dataset.walkGo);
   });

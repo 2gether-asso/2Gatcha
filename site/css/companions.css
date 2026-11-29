@@ -49,6 +49,13 @@
 .walk-result { margin: 12px 0 4px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--success, #22c55e) 12%, transparent); border: 1px solid color-mix(in srgb, var(--success, #22c55e) 45%, transparent); display: grid; gap: 8px; animation: modalPopIn 0.35s ease both; }
 .walk-result-title { font-weight: 700; }
 .walk-result-loot { display: flex; flex-wrap: wrap; gap: 6px; }
+.walk-all { margin: 4px 0 10px; }
+.walk-all > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; cursor: pointer; }
+.walk-all > summary::-webkit-details-marker { display: none; }
+.walk-plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 12px; margin: 10px 0; }
+.walk-plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.walk-plan-row select { max-width: 60%; }
+.walk-all-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .9rem; }
 .walk-loot { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 0.85rem; font-weight: 600; }
 .walk-trip { position: relative; height: 64px; margin-bottom: 8px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); }
 .walk-trip-pet { position: absolute; bottom: 8px; left: 4%; font-size: 2rem; animation: wkTrip 1.7s ease-in-out forwards; }
@@ -206,3 +213,4 @@ button.cook-ing:disabled { cursor: default; }
   .ck-slots { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cook-stove.hot .ck-fire, .ck-dish { animation: none; } }
+.cp-merc { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; font-size: .85rem; background: color-mix(in srgb, #f97316 14%, transparent); border: 1px solid color-mix(in srgb, #f97316 45%, transparent); }

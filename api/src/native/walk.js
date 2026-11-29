@@ -4,7 +4,7 @@
 // compagnons, poussieres...) et de l'affection (WalkLove). Chaque compagnon
 // a son lieu prefere : trouvailles x WalkFavMult et affection x 1,5. La
 // clairiere aux lucioles n'ouvre que la nuit (WalkNightStart a WalkNightEnd).
-//   POST /webhook/walk { userId, action: 'status' | 'go', pet?, place? }
+//   POST /webhook/walk { userId, action: 'status' | 'go' | 'goAll', pet?, place?, places? { pet: lieu } }
 // Users.WalkDay = { day, done: { milo: 'foret', ... } }
 
 import { beachWalkFields } from './vacation.js';
@@ -16,7 +16,7 @@ import { petAdopted } from './starter.js';
 import { pantryFields } from './cooking.js';
 import { addTabletsFields } from './archeo.js';
 import { MINERALS, mineralsOf } from './digdepth.js';
-import { companionEvent } from './companions.js';
+import { companionEvent, moodOf } from './companions.js';
 import { onMission } from './companion-core.js';
 
 export const schema = { Users: { WalkDay: { type: 'Text' }, WalkCount: { type: 'Numeric' } } };
@@ -66,11 +66,12 @@ const isFav = (place, pet) => place.fav === pet || (place.also || []).includes(p
 function view(store, user) {
   const night = isNight(store);
   const done = doneToday(user);
+  const openPlaces = PLACES.filter((p) => (!p.rule || ruleOn(store, p.rule)) && (!p.night || night));
   const mult = setting(store, 'WalkFavMult');
   return {
     enabled: !!setting(store, 'WalkEnabled'), night, favMult: mult, love: setting(store, 'WalkLove'),
     places: PLACES.filter((p) => !p.rule || ruleOn(store, p.rule)).map((p) => ({ key: p.key, label: p.label, icon: p.icon, desc: p.desc, fav: p.fav || null, night: !!p.night, open: !p.night || night })),
-    pets: adoptedPets(store, user).map((k) => ({ pet: k, label: PETS[k].label, icon: PETS[k].icon, fem: !!PETS[k].fem, love: Math.round(loveOf(store, user, k)), walked: done[k] || null, away: onMission(user, k), fav: (PLACES.find((p) => isFav(p, k)) || {}).key || null })),
+    pets: adoptedPets(store, user).map((k) => ({ pet: k, label: PETS[k].label, icon: PETS[k].icon, fem: !!PETS[k].fem, love: Math.round(loveOf(store, user, k)), walked: done[k] || null, away: onMission(user, k), suggest: done[k] ? null : ((autoPlace(store, user, k, openPlaces) || {}).key || null), fav: (PLACES.find((p) => isFav(p, k)) || {}).key || null })),
     left: adoptedPets(store, user).filter((k) => !done[k]).length
   };
 }
@@ -106,22 +107,8 @@ export function rollFinds(store, user, place, fav) {
   return { fields, items };
 }
 
-function handle({ store, body }) {
-  let user = userById(store, body.userId);
-  if (!user) return fail('unknown_user', 404);
-  const action = body.action || 'status';
-  if (action === 'status') return ok(view(store, user));
-  if (action !== 'go') return fail('unknown_action');
-  if (!setting(store, 'WalkEnabled')) return fail('walk_closed');
-  const pet = String(body.pet || '');
-  if (!PETS[pet]) return fail('unknown_pet');
-  if (!petAdopted(store, user, pet)) return fail('pet_not_adopted', 403);
-  const place = PLACES.find((p) => p.key === String(body.place || '') && (!p.rule || ruleOn(store, p.rule)));
-  if (!place) return fail('unknown_place');
-  if (place.night && !isNight(store)) return fail('place_closed', 400, view(store, user));
-  const done = doneToday(user);
-  if (done[pet]) return fail('already_walked', 400, view(store, user));
-  if (onMission(user, pet)) return fail('pet_on_mission', 400, view(store, user));
+// Une balade (deja verifiee) : trouvailles, affection, XP. Renvoie { user, walk }.
+function walkOne(store, user, pet, place, done) {
   const fav = isFav(place, pet);
   const { fields, items } = rollFinds(store, user, place, fav);
   const gain = Math.round(setting(store, 'WalkLove') * (fav ? 1.5 : 1));
@@ -134,7 +121,54 @@ function handle({ store, body }) {
   user = store.update('Users', user.id, fields);
   const p = PETS[pet];
   const story = `${p.label} ${place.story[Math.floor(Math.random() * place.story.length)]}`;
-  return ok({ ...view(store, user), walk: { pet, label: p.label, icon: p.icon, place: place.key, placeLabel: place.label, placeIcon: place.icon, fav, story, items, love: gain, xp: ev.xp || 0, ...(ev.hit ? { moodHit: true } : {}), ...(ev.souvenir ? { souvenir: ev.souvenir } : {}), ...(ev.levelUp ? { levelUp: ev.levelUp } : {}) } });
+  return { user, walk: { pet, label: p.label, icon: p.icon, place: place.key, placeLabel: place.label, placeIcon: place.icon, fav, story, items, love: gain, xp: ev.xp || 0, ...(ev.hit ? { moodHit: true } : {}), ...(ev.souvenir ? { souvenir: ev.souvenir } : {}), ...(ev.levelUp ? { levelUp: ev.levelUp } : {}) } };
+}
+// Lieu choisi pour « Tout le monde en promenade » : l'envie du jour (lieu
+// ouvert), sinon son lieu prefere ouvert, sinon le premier lieu ouvert.
+function autoPlace(store, user, pet, open) {
+  let wish = null;
+  try { const m = moodOf(store, user, pet); if (m && m.kind === 'walk' && !m.done && m.place) wish = m.place; } catch (e) { wish = null; }
+  return open.find((p) => p.key === wish) || open.find((p) => isFav(p, pet)) || open[0] || null;
+}
+
+function handle({ store, body }) {
+  let user = userById(store, body.userId);
+  if (!user) return fail('unknown_user', 404);
+  const action = body.action || 'status';
+  if (action === 'status') return ok(view(store, user));
+  if (action !== 'go' && action !== 'goAll') return fail('unknown_action');
+  if (!setting(store, 'WalkEnabled')) return fail('walk_closed');
+  // Tout le monde en promenade (avis #114, 2026-11-29) : chaque compagnon libre
+  // part a son lieu (voir autoPlace) ; ceux en mission ou deja promenes restent.
+  if (action === 'goAll') {
+    const night = isNight(store);
+    const open = PLACES.filter((p) => (!p.rule || ruleOn(store, p.rule)) && (!p.night || night));
+    const walks = [];
+    for (const pet of adoptedPets(store, user)) {
+      const done = doneToday(user);
+      if (done[pet] || onMission(user, pet)) continue;
+      // Lieu choisi par le joueur (body.places { pet: lieu }), s'il est ouvert ; sinon automatique.
+      const want = body.places && typeof body.places === 'object' ? String(body.places[pet] || '') : '';
+      const place = open.find((p) => p.key === want) || autoPlace(store, user, pet, open);
+      if (!place) continue;
+      const r = walkOne(store, user, pet, place, done);
+      user = r.user;
+      walks.push(r.walk);
+    }
+    if (!walks.length) return fail('nobody_to_walk', 400, view(store, user));
+    return ok({ ...view(store, user), walks });
+  }
+  const pet = String(body.pet || '');
+  if (!PETS[pet]) return fail('unknown_pet');
+  if (!petAdopted(store, user, pet)) return fail('pet_not_adopted', 403);
+  const place = PLACES.find((p) => p.key === String(body.place || '') && (!p.rule || ruleOn(store, p.rule)));
+  if (!place) return fail('unknown_place');
+  if (place.night && !isNight(store)) return fail('place_closed', 400, view(store, user));
+  const done = doneToday(user);
+  if (done[pet]) return fail('already_walked', 400, view(store, user));
+  if (onMission(user, pet)) return fail('pet_on_mission', 400, view(store, user));
+  const r = walkOne(store, user, pet, place, done);
+  return ok({ ...view(store, r.user), walk: r.walk });
 }
 
 export const routes = { 'POST walk': handle };

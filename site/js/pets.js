@@ -126,7 +126,9 @@
       if (!p) { if (bar) bar.remove(); badge(av, 0); continue; }
       if (!bar) { bar = document.createElement("div"); bar.className = "pet-bar"; home.appendChild(bar); }
       bar.innerHTML = barHtml(p, c);
-      home.classList.toggle("pet-away", !!todo(p, c).away);
+      const away = !!todo(p, c).away;
+      home.classList.toggle("pet-away", away);
+      home.querySelectorAll(".dig-kennel-actions button").forEach((x) => { if (!x.closest("[data-pet-acts]")) x.classList.toggle("is-away", away); });
       badge(av, todo(p, c).count);
       // Jauge de fatigue : visible quand il travaille (data-working pose par jeux.js).
       const fat = document.querySelector(`[data-pet-fatigue="${pet}"]`);
@@ -166,6 +168,18 @@
     }
   }
 
+  // En mission : les boutons du jeu (nourrir, os, poissons…) sont refuses par
+  // le serveur (pet_on_mission). On previent sans appeler l'API (GlitchTip #85),
+  // en capture pour passer avant les gestionnaires des jeux qui re-rendent ces boutons.
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".dig-kennel-actions button, .dig-kennel-actions [data-pc-feed]");
+    const home = btn && btn.closest(".pet-away");
+    if (!home || btn.closest("[data-pet-acts]")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    Toast.info("🧭 Il est en mission : il reprendra le travail à son retour (page Compagnons).");
+  }, true);
+
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-pet-act]");
     const sk = e.target.closest("[data-pet-skill-use]");
@@ -189,12 +203,16 @@
         try { RELOAD[pet](); } catch (x) { /* la page se mettra a jour au prochain passage */ }
       }
     } catch (err) {
-      Toast.error(ERR[err.code] || friendlyError(err));
+      // Refus attendus (delai, limite du jour, pause) : information, pas d'erreur remontee (GlitchTip #89).
+      if (ERR[err.code]) Toast.info(ERR[err.code]); else Toast.error(friendlyError(err));
       if (err.data && err.data.pets && b) state = err.data;
     }
     busy = false;
     load();
   });
+
+  // Ecran en retard (api.js, api:stale) sur un compagnon : barre rechargee.
+  window.addEventListener("api:stale", (e) => { const n = e.detail && e.detail.name; if (/^(pets|companions|walk|garden|archeo|cat|dig|cook)$/.test(n || "")) setTimeout(load, 400); });
 
   // Coffre-fort et salle interdite affichent leur zone apres coup : on reessaie.
   const start = () => { load(); setTimeout(() => { if (state) render(); else load(); }, 2500); };

@@ -198,7 +198,7 @@ function setCount(el, n) {
 const RewardsCenter = {
   async collect() {
     const uid = Session.userId;
-    const [quests, weekly, levelRewards, streak, sets, season, challenges, goal, themes, box, dice, wheel, dogGift, gifts, goalSt, sq, vac] = await Promise.all([
+    const [quests, weekly, levelRewards, streak, sets, season, challenges, goal, themes, box, dice, wheel, dogGift, gifts, goalSt, sq, vac, adv] = await Promise.all([
       API.getQuestStatus(uid).catch(() => null),
       API.getWeeklyQuestStatus(uid).catch(() => null),
       API.getLevelRewardsStatus(uid).catch(() => null),
@@ -215,10 +215,13 @@ const RewardsCenter = {
       API.playerGift ? API.playerGift(uid).catch(() => null) : null,
       API.weeklyGoal ? API.weeklyGoal(uid).catch(() => null) : null,
       API.post("seasonQuests", { userId: uid, action: "status" }).catch(() => null),
-      API.vacation ? API.vacation(uid).catch(() => null) : null
+      API.vacation ? API.vacation(uid).catch(() => null) : null,
+      // Calendrier de l'Avent (2026-11-29) : seulement en decembre, aucune requete le reste de l'annee.
+      new Date().getMonth() === 11 && API.advent ? API.advent(uid).catch(() => null) : null
     ]);
     const items = [];
     // Rituels du jour (2026-10-11) : ouverts aussi par "Tout récupérer", avec un récapitulatif.
+    if (adv?.canToday) items.push({ key: "advent", icon: "&#127876;", label: `Case du ${adv.today} décembre du calendrier de l'Avent`, url: "index.html", claim: () => API.advent(uid, "open"), describe: (r) => (r.opened ? r.opened.items.map((x) => `${x.icon} ${x.label}`).join(", ") : "") });
     if (box?.available) items.push({ key: "box", icon: "&#127873;", label: "Boîte du jour à ouvrir", claim: () => API.dailyBox(uid, "open"), describe: (r) => r.item ? `${r.item.icon} ${r.item.label}` : "" });
     if (dice && !dice.rolled) items.push({ key: "dice", icon: "&#127922;", label: "Dé du jour à lancer", claim: () => API.dailyDice(uid, "roll"), describe: (r) => r.effect ? `${r.effect.icon} ${r.effect.label}` : "" });
     if (goalSt?.active && goalSt.done && !goalSt.claimed) items.push({ key: "weekly-goal", icon: "&#128220;", label: `Contrat de la semaine rempli : ${goalSt.label}`, claim: () => API.weeklyGoal(uid, "claim"), describe: () => "&#127183; 1 booster + titre « Contractuel »" });

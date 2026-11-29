@@ -180,6 +180,12 @@ async function gardenAction(action, extra = {}) {
       Toast.info(e.data.bunny && e.data.bunny.secondsLeft > 0 ? "&#128007; Noisette est passée avant toi : regarde son rapport." : "Rien n'est prêt : le jardin est à jour.");
       return;
     }
+    // Parcelle deja semee (Noisette travaille, autre onglet) : on recale le jardin sans erreur (GlitchTip #115).
+    if ((e.code === "no_free_plot" || e.code === "nothing_to_fertilize") && e.data && e.data.plots) {
+      renderGarden(e.data);
+      Toast.info(e.code === "no_free_plot" ? (e.data.bunny && e.data.bunny.secondsLeft > 0 ? "&#128007; Noisette a déjà semé cette parcelle : le jardin est à jour." : "Cette parcelle est déjà occupée : le jardin est à jour.") : "Plus rien à fertiliser : le jardin est à jour.");
+      return;
+    }
     Toast.error({ not_enough_dust: "Pas assez de poussières.", nothing_ready: "Rien n'est prêt.", no_free_plot: "Toutes les parcelles sont occupées.", max_plots: "Ton jardin est déjà au maximum.", no_fertilizer: "Plus d'engrais : ramasse les cacas de tes dinos.", nothing_to_fertilize: "Aucune parcelle en train de pousser sans engrais.", seed_locked: `Cette graine se débloque au niveau ${e.data && e.data.level} de jardinage.` }[e.code] || friendlyError(e));
   }
 }

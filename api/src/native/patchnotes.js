@@ -8,6 +8,28 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2026-11-29', title: 'Le calendrier de l’Avent', items: [
+    'Du 1er au 24 décembre, une case à ouvrir chaque jour sur l’accueil : poussières, vers, appâts dorés, clés, boosters et cartes enneigées',
+    'Une case oubliée se rattrape contre quelques poussières, jusqu’au 31 décembre',
+    'Le 24, un titre « Lutin de l’Avent » ; les 24 cases ouvertes, un cadre exclusif, une carte légendaire enneigée et des boosters',
+    'La case du jour s’ouvre aussi avec « Tout récupérer »'
+  ] },
+  { date: '2026-11-29', title: 'Hard ou Chaos : vingt exclusivités pour le mode du mois', items: [
+    'Si le Hard l’emporte : descente sans retour, contrats de mercenaire de 12 h, pari du survivant, enchère à l’aveugle, raids sur l’enclos, rations de survie, duel de la semaine, amulette de braise, piste Survivant et avis de recherche',
+    'Si le Chaos l’emporte : roulette d’échange, boosters à l’envers, métiers échangés, fusion chimère, œufs mutants, cuisine absurde, horloge détraquée, carte fantôme collective, transmissions corrompues et mutation votée',
+    'Tout se joue sur la page Mode du moment, avec un bloc par exclusivité',
+    'Comptoir du pêcheur : tes vers de terre en trop deviennent de l’engrais ou des poissons pour Moka, tes appâts dorés des clés ou des jetons booster (Jeux, Mon sac)',
+    'Distributeur à dinos : « un peu de tout » sert vraiment un peu de tout (avant, le poisson prenait toute la place)'
+  ] },
+  { date: '2026-11-29', title: 'Vos avis : marmite, promenade, œufs', items: [
+    'Cuisine : chaque niveau du chaudron agrandit la marmite, 4 puis 5 puis 6 sortes d’ingrédients',
+    'Promenade : « Tout le monde en promenade » envoie en un clic chaque compagnon libre vers son envie du jour, sinon vers son lieu préféré ; tu peux changer le lieu de chacun avant de partir',
+    'Village : « Tout nourrir » donne à chaque compagnon ce qu’il peut prendre, en un clic',
+    'Dinos : offre un œuf à un autre joueur qui a de la place dans son nid (un par jour) ; il garde ses parents et son heure d’éclosion',
+    'Dinos : un œuf que tu ne veux pas faire éclore peut partir à la cuisine, contre des œufs pour tes recettes et quelques poussières',
+    'Village : Poivre le rat apparaît enfin dans la liste des compagnons, avec son fromage',
+    'Corrections : le jardin se remet à jour quand Noisette a semé une parcelle juste avant toi ; récolter depuis les notifications quand c’est déjà fait n’affiche plus d’erreur ; les boutons d’un compagnon en mission préviennent sans rien envoyer ; plus de double friandise refusée sur la page Compagnons ; quand un écran est en retard (action déjà faite ailleurs), un simple message s’affiche et la page se remet à jour toute seule'
+  ] },
   { date: '2026-11-20', title: 'Un coup de neuf sur tout le site', items: [
     'Nouvelle interface sur toutes les pages : fonds plus profonds, panneaux à liseré lumineux, boutons-poussoirs d’arcade',
     'Le menu devient un dock centré, l’onglet où tu te trouves s’allume',

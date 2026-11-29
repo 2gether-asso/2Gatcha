@@ -90,7 +90,7 @@
     return `
       <div class="ck-slots-row">${slots.map((e, i) => e ? `<div class="ck-slot ${e[1] > ing(e[0]).n ? "short" : ""} ${i >= st.potKinds ? "over" : ""}"><span class="ck-slot-ico">${ing(e[0]).icon}</span><div class="ck-qty"><button type="button" class="btn-ghost" data-minus="${e[0]}" aria-label="Moins">&minus;</button><b>${e[1]}</b><button type="button" class="btn-ghost" data-add="${e[0]}" aria-label="Plus" ${ing(e[0]).n > e[1] ? "" : "disabled"}>+</button></div><small>${esc(ing(e[0]).label)}${e[1] > ing(e[0]).n ? ` · tu en as ${ing(e[0]).n}` : ""}</small></div>` : `<div class="ck-slot empty"><span>+</span><small>ingrédient</small></div>`).join("")}</div>
       ${short.length ? `<p class="ck-pot-warn">Il te manque ${short.map(([k, n]) => `${ing(k).icon} ${n - ing(k).n} ${esc(ing(k).label.toLowerCase())}`).join(", ")}. ${short.map(([k]) => WHERE[k] ? `${ing(k).icon} ${esc(PetText.mask(WHERE[k]))}` : "").filter(Boolean).join(" · ")}</p>` : ""}
-      ${over ? `<p class="ck-pot-warn">Ta marmite ne prend que ${st.potKinds} sortes d'ingrédients${st.potKinds < 4 ? " : il te faut le chaudron (onglet Ustensiles)" : ""}.</p>` : ""}
+      ${over ? `<p class="ck-pot-warn">Ta marmite ne prend que ${st.potKinds} sortes d'ingrédients${st.potKinds < 4 ? " : il te faut le chaudron (onglet Ustensiles)" : st.potKinds < 6 ? " : améliore le chaudron pour une sorte de plus (onglet Ustensiles)" : ""}.</p>` : ""}
       <div class="ck-pot-acts">
         <button type="button" class="btn ck-fire-btn" data-pot="start" ${ok ? "" : "disabled"}>&#128293; Cuisiner à point</button>
         <button type="button" class="btn-secondary" data-pot="quick" ${ok ? "" : "disabled"} title="Qualité « correct », mangé tout de suite">&#9889; Cuisson rapide</button>

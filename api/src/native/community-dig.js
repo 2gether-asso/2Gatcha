@@ -64,7 +64,7 @@ function handleDig({ store, body }) {
   if ((body.action || 'status') !== 'dig') return ok(view(store, user, board));
   const tile = Number(body.tile);
   if (!Number.isInteger(tile) || tile < 0 || tile >= SIZE) return fail('invalid_tile');
-  if (board.tiles[tile].d) return fail('tile_already_dug');
+  if (board.tiles[tile].d) return fail('tile_already_dug', 400, view(store, user, board));
   if (digsToday(user) >= setting(store, 'CommunityDigPerDay')) return fail('no_digs_left');
   const t = board.tiles[tile];
   t.d = true; t.by = user.id;

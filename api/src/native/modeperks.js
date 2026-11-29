@@ -181,7 +181,8 @@ function dailyVisit(store, user, json) {
   // Hard : usure d'un doublon (jamais un #001, un exemplaire assure, ★ ou au coffre).
   if (ruleOn(store, 'hard.wear') && user.WearDay !== today) {
     fields.WearDay = today;
-    if ((Number(user.UmbrellaUntil) || 0) > now()) json.umbrella = true;
+    // Parapluie de la boutique, ou ration de survie (modex.js).
+    if ((Number(user.UmbrellaUntil) || 0) > now() || (Number(user.HardShieldUntil) || 0) > now()) json.umbrella = true;
     else if (Math.random() < setting(store, 'HardWearChance')) {
       const mine = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
       const byCard = new Map();
