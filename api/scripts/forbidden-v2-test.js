@@ -142,6 +142,10 @@ await test('blackjack : table commune de l heure', () => {
 });
 
 await test('sceaux : un sceau s allume, la plaque refuse le mauvais mot puis recompense', () => {
+  // Sceaux remis a zero : les tests precedents (plinko, tours forces) en
+  // allument selon l'heure de Paris (sceau 4 entre 23 h et 5 h, sceau 6 a 3 h),
+  // ce qui faisait echouer la CI la nuit.
+  store.update('Users', a.id, { ForbiddenSeals: '' });
   const res = { status: 200, json: { roulette: { n: 0, bets: [{ type: 'number', n: 0, amount: 1, win: 36 }] } } };
   sealsAfter({ store, path: 'casino', request: { body: { userId: a.id, game: 'roulette', action: 'spin' } }, response: res });
   assert.equal(res.json.seal.n, 7);
