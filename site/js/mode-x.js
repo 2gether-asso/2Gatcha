@@ -1,5 +1,6 @@
-// Exclusivites des modes Hard et Chaos (2026-11-29, api/src/native/modex.js) :
-// un bloc par regle active, sous ceux de mode.js (page Mode du moment).
+// Exclusivites du mode Chaos (2026-11-29, api/src/native/modex.js) : un bloc par
+// regle active, sous ceux de mode.js (page Mode du moment). Celles du Hard sont
+// montees dans les pages du jeu (hard-ui.js, 2026-12-01).
 // Chaque bloc a l'ancre #mx-<nom> (liens « Y aller » des regles).
 
 (function () {
@@ -34,66 +35,7 @@
   }
   const spareOptions = () => (spares || []).map((s) => `<option value="${s.pullId}">${esc(s.card.name)} · ${esc(FIN[s.finish] || "")} #${String(s.serialNumber || "?").padStart(3, "0")}</option>`).join("");
 
-  // ---------------------------------------------------------------- HARD
-  function hardBlocks(x, out) {
-    if (x.descent) {
-      const d = x.descent;
-      const pot = d.pot || {};
-      const potTxt = [pot.dust && `${pot.dust} ✨`, ...(pot.minerals || []).map((m) => `${m.n} ${esc(m.name)}`), pot.boosters && `${pot.boosters} booster${pot.boosters > 1 ? "s" : ""}`, pot.ember && `${pot.ember} 🔥`].filter(Boolean).join(", ") || "rien encore";
-      const shaft = `<div class="mx-shaft" aria-hidden="true">${Array.from({ length: Math.max(6, d.depth + 2) }, (_, i) => `<span class="${i < d.depth ? "dug" : i === d.depth ? "here" : ""}">${i === d.depth && d.state === "run" ? "⛏️" : i + 1}</span>`).join("")}</div>`;
-      const body = d.state === "idle" ? `<p>Une descente par jour. Chaque palier grossit le butin (poussières, minéraux dès le palier 4, pierre de braise au 6, boosters au 8 et au 12)… mais un éboulement fait <strong>tout perdre</strong>. Remonte à temps !</p><button type="button" class="btn" data-mx="descent-start">⛏️ Commencer la descente</button>`
-        : d.state === "run" ? `${shaft}<p>Palier <strong>${d.depth}</strong> · dans ton sac : <strong>${potTxt}</strong></p><div class="md-form"><button type="button" class="btn-danger" data-mx="descent-dig">Creuser plus bas (${d.risk} % d'éboulement)</button><button type="button" class="btn" data-mx="descent-up" ${d.depth ? "" : "disabled"}>Remonter avec le butin</button></div>`
-        : `<p>${d.last && d.last.collapsed ? `💥 Éboulement au palier ${d.last.depth + 1} : tout est perdu.` : d.last ? `Remonté vivant du palier ${d.last.depth}.` : "Descente du jour terminée."} Reviens demain !</p>`;
-      out.push(block("descent", "⛏️", "Descente sans retour", `${body}<p class="md-meta">Ton record : palier ${d.best} · cette semaine : ${d.weekBest}</p>${d.board.length ? `<ol class="md-list mx-board">${d.board.map((b) => `<li>${esc(b.pseudo)} : palier ${b.depth}</li>`).join("")}</ol>` : ""}`));
-    }
-    if (x.mercenary) out.push(block("merc", "🗡️", "Contrats de mercenaire", `<p>Sur la page Compagnons, une durée de <strong>12 h</strong> apparaît (niveau 10, sans duo) : butin doublé et une pierre de braise, mais ${x.mercenary.injury} % de risque de rentrer blessé (24 h sans travailler).</p><a class="md-go" href="compagnons.html">Envoyer un mercenaire &rarr;</a>`));
-    if (x.wager) {
-      const w = x.wager;
-      out.push(block("wager", "🎲", "Pari du survivant", w.wager
-        ? (w.wager.busted ? `<p class="muted">Pari perdu : un jour sans booster ouvert. Mise de ${w.wager.stake} perdue.</p>` : w.wager.paid ? `<p>Pari tenu et payé ! 🎉</p>` : `<p>Mise : <strong>${w.wager.stake} booster${w.wager.stake > 1 ? "s" : ""}</strong> (rendue ×2 à la fin du Hard). Jours tenus : ${w.wager.days}.</p><p>${w.wager.openedToday ? "✅ Booster ouvert aujourd'hui." : "⚠️ <strong>Ouvre un booster aujourd'hui</strong> pour garder ton pari !"}</p>`)
-        : w.canPledge ? `<p>Mise des jetons booster sur ton assiduité : ouvre au moins un booster <strong>chaque jour</strong> jusqu'à la fin du mode Hard et récupère le double. Un seul jour manqué et la mise est perdue. Possible jusqu'au ${new Date(w.deadline * 1000).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.</p><div class="md-form"><select id="mx-wager-stake">${Array.from({ length: w.max }, (_, i) => `<option value="${i + 1}">${i + 1} booster${i ? "s" : ""}</option>`).join("")}</select><button type="button" class="btn" data-mx="wager-pledge">Parier</button></div>`
-          : `<p class="muted">Le pari se prend dans les 3 premiers jours du mode Hard.</p>`));
-    }
-    if (x.auction) {
-      const a = x.auction;
-      out.push(block("auction", "🔨", "Enchère à l'aveugle", `<div class="md-row">${mini(a.card, "🔥 Braise · Arc-en-ciel · Parfait")}<div>
-        <p>Mises cachées : ${a.bidders} enchérisseur${a.bidders > 1 ? "s" : ""}. Le plus offrant l'emporte à la fin de la semaine (dans ${fmtH(a.endsAt - nowS())}) ; les autres sont remboursés.</p>
-        <p>${a.mine ? `Ta mise : <strong>${a.mine} ✨</strong> (tu peux surenchérir).` : `Mise minimale : ${a.min} ✨.`}</p>
-        <div class="md-form"><input type="number" id="mx-bid" min="${Math.max(a.min, a.mine + 1)}" step="10" value="${Math.max(a.min, a.mine + 50)}" aria-label="Mise en poussières" /><button type="button" class="btn" data-mx="auction-bid">${a.mine ? "Surenchérir" : "Miser"}</button></div></div></div>`));
-    }
-    if (x.raids) {
-      const r = x.raids;
-      out.push(block("raids", "🦖", "Raids sur l'enclos", `<p>${r.done ? (r.last ? esc(r.last.text) : "Le raid du jour est passé.") : `Un raptor rôde : il attaquera l'enclos vers <strong>${r.hour} h</strong>. Des dinos heureux et une mangeoire pleine le repoussent (pierre de braise), sinon il vole de la nourriture.`}</p><p class="md-meta">Raids repoussés : ${r.wins} / ${r.total}${r.wins < 3 ? ` · 3 pour le titre « Gardien de l'enclos »` : " · Gardien de l'enclos 🛡️"}</p><a class="md-go" href="jeux.html#dinos">Voir l'enclos &rarr;</a>`));
-    }
-    if (x.ration) {
-      const r = x.ration;
-      const can = r.needs.every((x2) => x2.have >= x2.n);
-      out.push(block("ration", "🥫", "Ration de survie", `<p>Une ration par jour : <strong>24 h à l'abri</strong> de l'usure des doublons et des cartes maudites (jusqu'à 48 h d'avance).</p>
-        <p class="md-meta">${r.needs.map((x2) => `<span class="${x2.have >= x2.n ? "" : "mx-short"}">${x2.n} ${ING[x2.key] || x2.key} (${x2.have})</span>`).join(" · ")}</p>
-        ${r.until > nowS() ? `<p>🛡️ À l'abri encore ${fmtH(r.until - nowS())}.</p>` : ""}
-        <button type="button" class="btn" data-mx="ration-cook" ${r.cooked || !can ? "disabled" : ""}>${r.cooked ? "Ration du jour préparée" : can ? "Préparer la ration" : "Ingrédients manquants (jardin, promenade)"}</button>`));
-    }
-    if (x.duel) {
-      const d = x.duel;
-      out.push(block("duel", "⚔️", "Duel de la semaine", d.opponent ? `<p>Ton adversaire : <strong>${esc(d.opponent)}</strong>. Le plus de points en cartes obtenues cette semaine gagne un booster et une pierre de braise (fin dans ${fmtH(d.endsAt - nowS())}).</p>
-        <div class="mx-duel"><span><b>${d.me}</b>toi</span>${bar(d.me + d.them ? (d.me / (d.me + d.them)) * 100 : 50)}<span><b>${d.them}</b>${esc(d.opponent)}</span></div>
-        <p class="md-meta">Points : ${d.points.map((p) => `${esc(p.name)} ${p.points}`).join(" · ")} · duels gagnés : ${d.wins}</p>` : `<p class="muted">Pas d'adversaire cette semaine (les paires se font avec les joueurs venus ces 7 derniers jours).</p>`));
-    }
-    if (x.amulet) {
-      const a = x.amulet;
-      out.push(block("amulet", "🔥", "Amulette de braise", `<div class="mx-amulet" aria-label="${a.level} pierres sur ${a.max}">${Array.from({ length: a.max }, (_, i) => `<span class="${i < a.level ? "on" : ""}">${i < a.level ? "🔥" : "◇"}</span>`).join("")}</div>
-        <p>Chaque pierre sertie : +1 % qu'une carte normale sorte en <strong>Holo</strong>, <strong>pour toujours</strong> (aussi après le mode Hard). Bonus actuel : +${a.chance} %.</p>
-        <p class="md-meta">Pierres de braise : ${a.stones} (descente au palier 6, raids repoussés, duels gagnés, contrats, piste Survivant)</p>
-        <button type="button" class="btn" data-mx="amulet-set" ${a.stones && a.level < a.max ? "" : "disabled"}>${a.level >= a.max ? "Amulette complète" : "Sertir une pierre"}</button>`));
-    }
-    if (x.track) {
-      out.push(block("track", "🏁", "Piste Survivant", `<ol class="mx-track">${x.track.map((t) => `<li class="${t.claimed ? "done" : t.progress >= t.goal ? "ready" : ""}"><span>${esc(t.label)}</span>${bar((t.progress / t.goal) * 100)}<small>${t.progress} / ${t.goal} · ${rewardTxt(t.reward)}</small>${t.claimed ? "<b>✅</b>" : t.progress >= t.goal ? `<button type="button" class="btn-secondary" data-mx="track-claim" data-i="${t.i}">Récupérer</button>` : ""}</li>`).join("")}</ol>`));
-    }
-    if (x.wanted) {
-      const w = x.wanted;
-      out.push(block("wanted", "🎯", "Avis de recherche", w.pseudo ? `<div class="mx-wanted"><span class="mx-poster">WANTED<b>${esc(w.pseudo)}</b></span><p>${w.robbed ? "Il a été volé cette semaine : plus de prime." : w.me ? "<strong>C'est toi !</strong> Les larcins contre toi réussissent 15 % plus souvent. Tiens la semaine sans être volé : titre « Intouchable ». Pense à assurer ou ranger tes doublons." : `Les larcins contre lui réussissent 15 % plus souvent cette semaine.`}</p></div>` : `<p class="muted">Personne n'est encore recherché : le premier du classement Hard le sera.</p>`));
-    }
-  }
+  // HARD : les exclusivites du 29/11 sont dans les pages du jeu depuis le 1er decembre 2026 (hard-ui.js).
 
   // ---------------------------------------------------------------- CHAOS
   function chaosBlocks(x, out) {
@@ -156,7 +98,6 @@
     const box = document.getElementById("mx-widgets");
     if (!box || !st) return;
     const out = [];
-    hardBlocks(st, out);
     chaosBlocks(st, out);
     box.innerHTML = out.join("");
     box.hidden = !out.length;

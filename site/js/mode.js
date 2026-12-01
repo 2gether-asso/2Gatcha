@@ -100,30 +100,7 @@
       const row = (l) => l.map((s) => `<li>${esc(s.card.name)} <strong class="${s.factor >= 1 ? "md-up" : "md-down"}">×${s.factor.toLocaleString("fr-FR")}</strong></li>`).join("") || '<li class="muted">—</li>';
       out.push(block("stock", "📊", "Bourse des cartes", `<p>Au décraft et au craft, chaque carte vaut selon sa rareté réelle sur le serveur.</p><div class="md-cols"><div><h3>📈 Les plus recherchées</h3><ul class="md-list">${row(x.stock.up)}</ul></div><div><h3>📉 Les plus répandues</h3><ul class="md-list">${row(x.stock.down)}</ul></div></div>`));
     }
-    if (x.ironman) {
-      const i = x.ironman;
-      out.push(block("ironman", "🛡️", "Ironman", i.pledged
-        ? `<p><strong>Serment en cours</strong> : aucun décraft jusqu'à la fin du mode Hard. À la clé : 5 boosters, le titre « Ironman 🛡️ » et le Cadre d'acier.</p><button type="button" class="btn-ghost" id="md-iron-abandon">Renoncer au serment</button>`
-        : i.canPledge ? `<p>Jure de ne <strong>rien décrafter</strong> de toute la période Hard. Possible jusqu'au ${new Date(i.deadline * 1000).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.</p><button type="button" class="btn" id="md-iron-pledge">Prêter serment</button>`
-          : i.broken ? `<p class="muted">Serment rompu pour cette période.</p>` : `<p class="muted">Le serment se prête dans les 48 premières heures du mode Hard.</p>`));
-    }
-    if (x.bounty) {
-      const b = x.bounty;
-      out.push(block("bounty", "💰", "Prime de chasse", b.card ? `
-        <div class="md-row">${mini(b.card, b.winner ? `remportée par ${esc(b.winner)}` : "recherchée")}
-        <div><p>${b.winner ? `La prime a été remportée par <strong>${esc(b.winner)}</strong>. Une nouvelle arrive bientôt.` : `Le premier qui livre un exemplaire gagne <strong>${b.reward.boosters} boosters + ${b.reward.dust} ✨</strong>. Fin : ${new Date(b.until * 1000).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.`}</p>
-        ${!b.winner && b.copies.length ? `<div class="md-form"><select id="md-bounty-select">${b.copies.map((c) => `<option value="${c.pullId}">${esc(copyLabel(c))}</option>`).join("")}</select><button type="button" class="btn" id="md-bounty-btn">Livrer</button></div>` : !b.winner ? `<p class="muted">Tu n'en as aucun exemplaire livrable.</p>` : ""}</div></div>` : `<p class="muted">Aucune prime pour l'instant.</p>`));
-    }
-    if (x.cursed) {
-      out.push(block("cursed", "🕯️", "Cartes maudites", x.cursed.length
-        ? `<p>Purifie-les avant la fin du délai, sinon elles perdent un cran d'état.</p><ul class="md-cursed">${x.cursed.map((c) => `<li>${mini(c.card, copyLabel(c))}<div><span class="md-meta">${c.until > nowS() ? `encore ${fmtH(c.until - nowS())}` : "échue"}</span><button type="button" class="btn-secondary" data-purify="${c.pullId}">Purifier (${c.cost} ✨)</button></div></li>`).join("")}</ul>`
-        : `<p class="muted">Aucune carte maudite. 5 % des cartes tirées en mode Hard le sont.</p>`));
-    }
-    if (x.theft) {
-      const t = x.theft;
-      out.push(block("theft", "🦹", "Larcin", `<p>Une clé pour tenter de voler un doublon à un joueur (${Math.round(t.chance * 100)} % de réussite). Les cartes assurées, au coffre, ★ ou en édition sont intouchables. Tentatives aujourd'hui : ${t.tries} / ${t.max} · clés : ${t.keys}.</p>
-        <div class="md-form"><input type="text" id="md-theft-target" list="md-theft-users" placeholder="Pseudo de la cible" autocomplete="off" /><datalist id="md-theft-users"></datalist><button type="button" class="btn-danger" id="md-theft-btn" ${t.tries >= t.max || t.keys < 1 ? "disabled" : ""}>${resIcon("key")} Tenter</button></div>`));
-    }
+    // Hard (ironman, prime, cartes maudites, larcin) : dans les pages du jeu depuis le 1er decembre 2026 (hard-ui.js).
     if (x.unstable) {
       const u = x.unstable;
       out.push(block("unstable", "🌀", "Carte instable", u.card ? `<div class="md-row">${mini(u.card, `${FIN[u.card.finish] || ""} · change chaque jour`, `data-edition="glitch"`)}<p>Ta carte instable change d'image et de finition chaque jour tant que dure le Chaos, puis se fige.</p></div>`
@@ -165,11 +142,6 @@
     if (sel) {
       const list = (await ensureCollection().catch(() => [])).filter((c) => c.quality !== "mint").sort((a, b) => (b.card.rarity?.sortOrder || 0) - (a.card.rarity?.sortOrder || 0));
       sel.innerHTML = list.length ? list.map((c) => `<option value="${c.pullId}">${esc(c.card.name)} ${esc(copyLabel(c))}</option>`).join("") : '<option value="">Aucune carte à restaurer</option>';
-    }
-    const dl = document.getElementById("md-theft-users");
-    if (dl) {
-      if (!users) users = (await API.listUsers().catch(() => ({ users: [] }))).users || [];
-      dl.innerHTML = users.filter((u) => String(u.userId) !== String(Session.userId)).map((u) => `<option value="${esc(u.pseudo)}"></option>`).join("");
     }
   }
 
@@ -256,19 +228,6 @@
         act("garden-water", {}, (r) => Toast.success(r.harvest ? "🌻 Le jardin a fleuri ! Récolte partagée." : "💧 Arrosé, merci !"));
       } else if (t.id === "md-quest-btn") {
         act("quest-claim", {}, (r) => Toast.success(r.reward.boosters ? `🗺️ Quête terminée : +${r.reward.boosters} boosters et le titre « ${r.reward.title} » !` : `🗺️ Étape terminée : +${r.reward.dust} ✨`));
-      } else if (t.id === "md-iron-pledge") {
-        if (await Confirm.show("Prêter serment ? Tu ne pourras plus rien décrafter jusqu'à la fin du mode Hard (renoncer reste possible, sans récompense).", { title: "Serment Ironman", confirmText: "Je le jure" })) act("ironman-pledge", {}, () => Toast.success("🛡️ Serment prêté !"));
-      } else if (t.id === "md-iron-abandon") {
-        if (await Confirm.show("Renoncer au serment ? Tu perds la récompense de cette période.", { title: "Renoncer", confirmText: "Renoncer", dangerous: true })) act("ironman-abandon");
-      } else if (t.id === "md-bounty-btn") {
-        const id = Number(document.getElementById("md-bounty-select").value);
-        if (id && await Confirm.show("Livrer cet exemplaire ? Il est donné en échange de la prime.", { title: "Prime de chasse", confirmText: "Livrer" })) act("bounty-deliver", { pullId: id }, (r) => Toast.success(`💰 Prime remportée : +${r.reward.boosters} boosters, +${r.reward.dust} ✨ !`));
-      } else if (t.dataset.purify) {
-        act("purify", { pullId: Number(t.dataset.purify) }, (r) => Toast.success(`🕯️ Carte purifiée (-${r.cost} ✨).`));
-      } else if (t.id === "md-theft-btn") {
-        const target = document.getElementById("md-theft-target").value.trim();
-        if (!target) { Toast.info("Indique le pseudo de ta cible."); return; }
-        if (await Confirm.show(`Tenter un larcin chez <strong>${esc(target)}</strong> ? Ça coûte une clé, réussi ou non.`, { title: "Larcin", confirmText: "Tenter" })) act("steal", { toPseudo: target }, (r) => (r.success ? Toast.success(`🦹 Réussi : tu repars avec <strong>${esc(r.card?.name || "une carte")}</strong> ${serial(r.card?.serialNumber)} !`) : Toast.info("🚨 Raté ! L'alarme a sonné.")));
       } else if (t.id === "md-unstable-btn") {
         act("unstable-claim", {}, () => Toast.success("🌀 Carte instable récupérée !"));
       } else if (t.dataset.vote) {

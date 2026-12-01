@@ -187,7 +187,7 @@ function dailyVisit(store, user, json) {
       const mine = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
       const byCard = new Map();
       mine.forEach((p) => byCard.set(refId(p.Card), (byCard.get(refId(p.Card)) || 0) + 1));
-      const pool = mine.filter((p) => byCard.get(refId(p.Card)) > 1 && p.SerialNumber !== 1 && !p.Insured && !p.Starred && !p.InVault && !p.Edition && !keepsMint(store, refId(p.Card)) && QUALITY.indexOf(p.Quality || 'damaged') > 0);
+      const pool = mine.filter((p) => byCard.get(refId(p.Card)) > 1 && p.SerialNumber !== 1 && !p.Insured && !p.Starred && !p.InVault && !p.Edition && !p.Tempered && !keepsMint(store, refId(p.Card)) && QUALITY.indexOf(p.Quality || 'damaged') > 0);
       if (pool.length) {
         const p = pool[Math.floor(Math.random() * pool.length)];
         const from = p.Quality || 'damaged', to = QUALITY[QUALITY.indexOf(from) - 1];

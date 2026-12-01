@@ -267,6 +267,8 @@ const RewardsCenter = {
     for (const it of items) {
       try { const res = await it.claim(); done.push({ ...it, result: it.describe ? it.describe(res || {}) : "" }); } catch (e) { failed.push(it); }
     }
+    // Les pages qui affichent ces recompenses se mettent a jour (accueil : boite et de du jour).
+    if (done.length) document.dispatchEvent(new CustomEvent("rewards:claimed", { detail: { keys: done.map((d) => d.key) } }));
     return { done, failed };
   }
 };

@@ -1339,7 +1339,7 @@ async function startOpening(ext) {
     }
     if (modeTags.wish) { lastPackTags.push({ kind: "shiny", html: `🎀 Souhait exaucé : <strong>${escHtml(modeTags.wish)}</strong> !`, short: "souhait" }); Toast.success(`🎀 Boîte à souhaits : ${escHtml(modeTags.wish)} !`); }
     if (modeTags.glitch) lastPackTags.push({ kind: "shiny", html: "📦 Booster glitché : une carte hors-série en plus !", short: "glitché" });
-    if (modeTags.cursed) lastPackTags.push({ kind: "sim", html: `🕯️ ${modeTags.cursed} carte${modeTags.cursed > 1 ? "s" : ""} maudite${modeTags.cursed > 1 ? "s" : ""} : purifie-les sous 48 h (page Mode du moment)`, short: "maudite" });
+    if (modeTags.cursed) lastPackTags.push({ kind: "sim", html: `🕯️ ${modeTags.cursed} carte${modeTags.cursed > 1 ? "s" : ""} maudite${modeTags.cursed > 1 ? "s" : ""} : purifie-les sous 48 h (Collection, onglet Qualité)`, short: "maudite" });
     if (modeTags.mutants) lastPackTags.push({ kind: "bonus", html: `🧬 ${modeTags.mutants} carte${modeTags.mutants > 1 ? "s" : ""} va muter dans les 24 h…`, short: "mutante" });
     if (forged) lastPackTags.push({ kind: "shiny", html: `&#128293; ${forged} arc-en-ciel forgée${forged > 1 ? "s" : ""} dans les flammes !`, short: "forgée" });
     if (finishLost) lastPackTags.push({ kind: "sim", html: `&#128293; Mode Hard : ${finishLost} finition${finishLost > 1 ? "s" : ""} brûlée${finishLost > 1 ? "s" : ""}`, short: "brûlée" });

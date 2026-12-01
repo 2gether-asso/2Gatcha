@@ -8,6 +8,17 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2026-12-01', title: 'Le Hard a gagné : vingt nouvelles épreuves, partout dans le jeu', items: [
+    'Les exclusivités du Hard ne sont plus rangées sur la page Mode du moment : chacune est là où tu joues déjà (accueil, ouverture, jeux, collection, communauté, boutique, coffre, compagnons, profil). La page du mode garde la liste des règles avec un lien « Y aller »',
+    'Accueil : bulletin de survie (tempête, raid, nuisible, ruée, nuit des voleurs), trois vies pour tout le Hard, serment du jour à tenir avant minuit, piste Survivant',
+    'Ouverture : heure de la ruée (une carte de plus par booster pendant une heure), booster de braise (3 cartes rares ou mieux), pari du survivant et amulette de braise',
+    'Jeux : monstre des profondeurs à la pêche, nuisibles au jardin (ils n’arrivent que quand tu passes : 2 h pour les écraser, rien à craindre si tu es absent), banquet du survivant et denrées périssables à la cuisine, arène des dinos, sarcophage maudit à l’archéologie, col des cendres en promenade ; la descente sans retour passe dans la Fouille, les raids dans l’enclos, la ration dans la Cuisine',
+    'Collection : la fournaise (un doublon au feu, une rareté de plus… ou des cendres) et la trempe (un cran d’état et plus jamais d’usure… ou une fêlure), avec le serment Ironman et les cartes maudites',
+    'Communauté : rempart commun contre la horde du dimanche, tournoi « Dernier debout », et les duels, avis de recherche, larcins, primes et enchère à l’aveugle à leur place',
+    'Boutique : le contrebandier et ses affaires louches. Coffre : le piège à voleur. Compagnons : la garde de nuit. Profil : le carnet de survie et ses titres',
+    'La nuit des voleurs (22 h – 6 h) rend les larcins plus sûrs : pense à protéger tes doublons',
+    'Cartes maudites : un bouton « Tout purifier » (Collection, onglet Qualité) purifie d’un coup, les plus urgentes d’abord'
+  ] },
   { date: '2026-11-29', title: 'Le calendrier de l’Avent', items: [
     'Du 1er au 24 décembre, une case à ouvrir chaque jour sur l’accueil : poussières, vers, appâts dorés, clés, boosters et cartes enneigées',
     'Une case oubliée se rattrape contre quelques poussières, jusqu’au 31 décembre',

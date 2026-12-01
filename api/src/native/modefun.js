@@ -23,6 +23,7 @@ import { keepsMint } from './secrets.js';
 import { editionLoss } from './editions.js';
 import { holidayTransition, setDinoHoliday } from './dino.js';
 import { wantedBonus, wantedRobbed } from './modex.js';
+import { theftTrap, theftModifier, theftDone, loseLife } from './hardplus.js';
 
 export const schema = {
   Users: {
@@ -314,6 +315,21 @@ function purify(store, user, pullId) {
   user = store.update('Users', user.id, { StardustCount: n(user.StardustCount) - cost });
   return ok({ purified: true, cost, newStardust: user.StardustCount });
 }
+// Tout purifier (2026-12-01) : les plus urgentes d'abord, autant que les poussieres le permettent.
+function purifyAll(store, user) {
+  const list = cursedOf(store, user.id).sort((a, b) => n(a.CursedUntil) - n(b.CursedUntil));
+  if (!list.length) return fail('not_cursed');
+  let dust = n(user.StardustCount), cost = 0, count = 0;
+  for (const p of list) {
+    const c = purifyCost(store, p);
+    if (dust < c) continue;
+    dust -= c; cost += c; count += 1;
+    store.update('Pulls', p.id, { CursedUntil: 0 });
+  }
+  if (!count) return fail('not_enough_dust', 400, { cost: Math.min(...list.map((p) => purifyCost(store, p))) });
+  user = store.update('Users', user.id, { StardustCount: dust });
+  return ok({ purified: count, cost, left: list.length - count, newStardust: user.StardustCount });
+}
 
 // ------------------------------------------------------------------ Hard : larcin
 const THEFT_TRIES = 3, ROBBED_MAX = 2, THEFT_CHANCE = 0.35;
@@ -340,8 +356,12 @@ function steal(store, user, body) {
   const pool = stealable(store, victim.id);
   if (!pool.length) return fail('nothing_to_steal');
   user = store.update('Users', user.id, { KeyCount: st.keys - 1, TheftDay: t, TheftCount: st.tries + 1 });
-  // Avis de recherche (modex.js) : +15 % contre le premier du classement Hard.
-  if (Math.random() >= THEFT_CHANCE + wantedBonus(store, victim.id)) {
+  // Piege a voleur (hardplus.js) : echec assure et amende.
+  const trapped = theftTrap(store, user, victim);
+  if (trapped) return ok({ success: false, trapped, theft: theftState(store.get('Users', user.id)) });
+  // Avis de recherche (modex.js) : +15 % contre le premier du classement Hard ;
+  // garde de nuit et nuit des voleurs (hardplus.js).
+  if (Math.random() >= THEFT_CHANCE + wantedBonus(store, victim.id) + theftModifier(store, victim)) {
     store.update('Users', victim.id, { StardustCount: n(victim.StardustCount) + 20 });
     inbox(store, victim.id, '🚨', `${user.Pseudo} a tenté de te voler une carte… raté ! L’alarme t’a rapporté 20 poussières.`);
     return ok({ success: false, theft: theftState(user) });
@@ -350,10 +370,11 @@ function steal(store, user, body) {
   store.update('Pulls', pull.id, { User: user.id });
   store.update('Users', victim.id, { RobbedDay: t, RobbedCount: robbed + 1 });
   wantedRobbed(store, victim.id);
+  const nightBonus = theftDone(store, user, victim);
   const card = store.get('Cards', refId(pull.Card));
   inbox(store, victim.id, '🦹', `${user.Pseudo} t’a volé un doublon : ${card ? card.Name : 'une carte'} #${String(pull.SerialNumber || '?').padStart(3, '0')}. Assure ou range tes cartes précieuses !`);
   addFeed(store, { userId: user.id, kind: 'theft', icon: '🦹', text: `a dérobé un doublon à ${victim.Pseudo} !` });
-  return ok({ success: true, card: card ? { ...cardSummary(store, card), serialNumber: pull.SerialNumber, finish: pull.Finish || 'normal', quality: pull.Quality || 'damaged' } : null, theft: theftState(user) });
+  return ok({ success: true, nightBonus, card: card ? { ...cardSummary(store, card), serialNumber: pull.SerialNumber, finish: pull.Finish || 'normal', quality: pull.Quality || 'damaged' } : null, theft: theftState(user) });
 }
 
 // ------------------------------------------------------------------ Chaos : carte instable, bugs
@@ -413,6 +434,8 @@ export function sweepUser(store, userId) {
       const q = QUALITY.indexOf(p.Quality || 'damaged');
       const fields = { CursedUntil: 0 };
       if (cursing && q > 0 && !keepsMint(store, refId(p.Card))) { fields.Quality = QUALITY[q - 1]; notes.push({ icon: '🕯️', text: `La malédiction a frappé : ${name} perd un cran d’état.` }); }
+      // Trois vies (hardplus.js) : une malediction echue coute une vie.
+      if (cursing) loseLife(store, userId, 'malédiction échue');
       store.update('Pulls', p.id, fields);
     }
     if (n(p.MutateAt) > 0 && n(p.MutateAt) <= t) {
@@ -635,6 +658,8 @@ function handle({ store, body }) {
       return bountyDeliver(store, user, body);
     case 'purify':
       return purify(store, user, body.pullId);
+    case 'purify-all':
+      return purifyAll(store, user);
     case 'steal':
       if ((denied = need('hard.theft'))) return denied;
       return steal(store, user, body);

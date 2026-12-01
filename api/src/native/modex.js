@@ -61,6 +61,7 @@ import { petAdopted } from './starter.js';
 import { onMission } from './companion-core.js';
 import { companionEvent } from './companions.js';
 import { dinoMood } from './dino.js';
+import { loseLife } from './hardplus.js';
 
 export const schema = {
   Users: {
@@ -193,7 +194,8 @@ function descent(store, user, action) {
       d.last = { collapsed: true, depth: d.depth };
       d.pot = { dust: 0, minerals: {}, boosters: 0, ember: 0 };
       user = descentSave(store, user, d);
-      return ok({ collapsed: true, descent: descentView(store, user) });
+      loseLife(store, user.id, 'éboulement');
+      return ok({ collapsed: true, descent: descentView(store, store.get('Users', user.id)) });
     }
     d.depth += 1;
     d.pot.dust += setting(store, 'HardDescentDust') * d.depth;
@@ -344,7 +346,7 @@ export function raidResolve(store, user) {
   r.total += 1;
   fields.HardRaid = JSON.stringify({ day: today(), done: true, wins: r.wins, total: r.total, last: { win, text } });
   store.update('Users', user.id, fields);
-  if (win) trackBump(store, user.id, 'raidWins', 1);
+  if (win) trackBump(store, user.id, 'raidWins', 1); else loseLife(store, user.id, 'raid perdu');
   return { win, text };
 }
 function raidView(store, user) { const r = raidOf(user); return { hour: raidHour(user), done: r.done, wins: r.wins, total: r.total, last: r.last }; }

@@ -30,7 +30,8 @@ const RES = {
   bait: { field: 'GoldBait', label: 'appât doré', icon: '✨' },
   dust: { field: 'StardustCount', label: 'poussières', icon: '✨' },
   key: { field: 'KeyCount', label: 'clé', icon: '🔑' },
-  cheese: { field: 'Cheese', label: 'fromage', icon: '🧀' }
+  cheese: { field: 'Cheese', label: 'fromage', icon: '🧀' },
+  ember: { field: 'EmberStones', label: 'pierre de braise', icon: '🔥' }
 };
 const ING = { veg: ['légumes', '🥬'], herb: ['herbes', '🌿'], berry: ['baies', '🫐'], mush: ['champignons', '🍄'], honey: ['miel', '🍯'], fish: ['poissons', '🐟'], carrot: ['carottes', '🥕'], fruit: ['fruits exotiques', '🥭'] };
 export const PLACES = [
@@ -52,7 +53,11 @@ export const PLACES = [
     story: ['a gratté entre deux vieilles pierres', 'a exploré un couloir effondré', 'a déterré quelque chose près d’une colonne'] },
   { key: 'clairiere', label: 'La clairière aux lucioles', icon: '✨', night: true, fav: 'reglisse', desc: 'Seulement la nuit : miel, champignons, appât doré et, qui sait, une clé.',
     loot: [['honey', 0.7, 1, 2], ['mush', 0.5, 1, 2], ['berry', 0.4, 1, 2], ['bait', 0.2, 1, 1], ['dust', 0.5, 30, 60], ['key', 0.03, 1, 1]],
-    story: ['a dansé au milieu des lucioles', 'a contemplé les étoiles', 'a suivi une lueur entre les arbres'] }
+    story: ['a dansé au milieu des lucioles', 'a contemplé les étoiles', 'a suivi une lueur entre les arbres'] },
+  // Mode Hard (2026-12-01, hardplus.js) : un lieu rude, des pierres de braise.
+  { key: 'cendres', label: 'Le col des cendres', icon: '🌋', fav: 'poivre', rule: 'hard.ashTrail', desc: 'Minéraux, vers blancs, poussières et parfois une pierre de braise. Rude, mais ça paie.',
+    loot: [['mineral', 0.6, 1, 2], ['grub', 0.4, 1, 2], ['dust', 0.6, 30, 70], ['ember', 0.12, 1, 1]],
+    story: ['a escaladé une coulée de lave refroidie', 'a reniflé une fumerolle (et a éternué)', 'a déterré une pierre encore tiède'] }
 ];
 
 export function isNight(store, h = parisHour()) {

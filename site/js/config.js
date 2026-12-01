@@ -185,6 +185,7 @@ window.APP_CONFIG = {
     modeExtra: "/mode-extra",           // POST { userId, action, ... } -> fonctionnalites exclusives du mode
     baitExchange: "/bait-exchange",     // POST { userId, action, n? } -> comptoir du pecheur (vers, appats dores)
     advent: "/advent",                  // POST { userId, action: status|open, day? } -> calendrier de l Avent
+    hardPlus: "/hard-plus",             // POST { userId, action, ... } -> deuxieme vague Hard du 01/12/2026 (hardplus.js)
     modeX: "/mode-x",                   // POST { userId, action, ... } -> exclusivites Hard et Chaos du 29/11/2026 (modex.js)
     draft: "/draft",                    // POST { userId, action: 'status'|'create'|'join'|'leave'|'start'|'pick', id?, index? }
     casino: "/casino",                   // POST { userId, game, action, ... } (casino de la salle interdite)

@@ -1011,6 +1011,7 @@ const API = {
   baitExchange(userId, action = "status", params = {}) { return this.post("baitExchange", { userId, action, ...params }); },
   advent(userId, action = "status", params = {}) { return this.post("advent", { userId, action, ...params }); },
   modeX(userId, action = "status", params = {}) { return this.post("modeX", { userId, action, ...params }); },
+  hardPlus(userId, action = "status", params = {}) { return this.post("hardPlus", { userId, action, ...params }); },
   draft(userId, action = "status", params = {}) { return this.post("draft", { userId, action, ...params }); },
   skyTree(userId, action = "status", key) { return this.post("skyTree", { userId, action, key }); },
   pets(userId, action = "status", pet) { return this.post("pets", { userId, action, pet }); },

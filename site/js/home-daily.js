@@ -61,8 +61,10 @@
     $("today-house").innerHTML = `<a href="${t.house.url}" class="today-house-link"><span class="today-house-icon" aria-hidden="true">${t.house.icon}</span><span><small>Action du jour</small><strong>${esc(t.house.label)}</strong></span><span class="today-house-mult">XP ×${t.house.multiplier}</span></a>`;
     renderLucky(t.lucky);
     $("today-box").hidden = !t.box.available;
+    // Rien a recuperer : boite deja ouverte, de deja lance (ici ou par « Tout
+    // recuperer ») -> boutons masques ; l'effet du de reste affiche (2026-12-01).
     const dice = $("today-dice");
-    dice.hidden = false;
+    dice.hidden = !!t.dice.rolled;
     dice.disabled = t.dice.rolled;
     $("today-dice-face").innerHTML = t.dice.rolled ? DICE_GLYPH[t.dice.face] : "&#127922;";
     $("today-dice-label").textContent = t.dice.rolled ? `Dé du jour : ${t.dice.face}` : "Lancer le dé du jour";
@@ -134,6 +136,7 @@
       eff.hidden = false;
       eff.innerHTML = `${res.effect.icon} ${esc(res.effect.label)}`;
       Toast.success(`&#127922; ${res.face} : ${esc(res.effect.label)}`);
+      setTimeout(() => { btn.hidden = true; }, 4000);
       loadWhatNow();
     } catch (err) { clearInterval(spin); btn.classList.remove("rolling"); btn.disabled = false; Toast.error(friendlyError(err)); }
   }
@@ -175,6 +178,11 @@
     // Connecte : bandeau d'accueil compact (le texte de presentation est pour les visiteurs).
     document.querySelector(".hero-panel")?.classList.add("compact");
     API.getToday(Session.userId).then(renderToday).catch(() => {});
+    // « Tout recuperer » (shell.js) a ouvert la boite ou lance le de : l'accueil suit.
+    document.addEventListener("rewards:claimed", (e) => {
+      const keys = (e.detail && e.detail.keys) || [];
+      if (keys.includes("box") || keys.includes("dice")) API.getToday(Session.userId).then(renderToday).catch(() => {});
+    });
     loadWhatNow();
     loadFeed();
     API.getLeaderboard().then((lb) => {
