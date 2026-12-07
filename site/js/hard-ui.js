@@ -205,7 +205,7 @@ const HardUI = (function () {
       const t = hp && hp.temper;
       if (!t) return "";
       return block("trempe", "🗡️", "Trempe", t.done ? `<p class="muted">Une trempe par jour : la forge refroidit jusqu'à demain.</p>` : `<p>${t.cost} ✨ : ${t.chance} % de chance que la carte gagne un cran d'état et devienne <strong>trempée</strong> (elle ne s'use plus jamais), sinon elle se fend et en perd un.</p>
-        <div class="hard-form"><select id="hard-temper-select"><option value="">Chargement…</option></select><button type="button" class="btn" id="hard-temper-btn">🗡️ Tremper</button></div>`);
+        <div class="hard-form"><select id="hard-temper-select"><option value="">Chargement…</option></select><button type="button" class="btn" id="hard-temper-btn" ${t.canAfford === false ? `disabled title="Il te faut ${t.cost} ✨"` : ""}>🗡️ Tremper${t.canAfford === false ? ` (il te faut ${t.cost} ✨)` : ""}</button></div>`);
     },
     night(short) {
       const n = hp && hp.thiefNight;
@@ -507,6 +507,11 @@ const HardUI = (function () {
     document.addEventListener("click", onClick);
     // Page Jeux : l'onglet affiche peut se redessiner ; on remonte les blocs au changement d'onglet.
     window.addEventListener("hashchange", () => { if (hp || mx) render(); });
+    // Compagnon parti en mission, recompense prise ailleurs (GlitchTip #133) :
+    // la Garde de nuit et les autres blocs se relisent.
+    let again = null;
+    window.addEventListener("api:claimed", () => { clearTimeout(again); again = setTimeout(load, 700); });
+    document.addEventListener("companions:changed", () => { clearTimeout(again); again = setTimeout(load, 300); });
   });
   return { reload: load };
 })();

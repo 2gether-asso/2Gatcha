@@ -120,7 +120,7 @@ async function doPrestige(skill) {
   try {
     const res = await API.prestige(Session.userId, skill);
     LevelUpModal.show({ icon: "&#11088;", name: info.name, level: `Prestige ${res.prestige}`, perks: [bonus + " (permanent)", "Retour au niveau 1 : tous les bonus de niveau sont à regagner"] });
-    if (skill === "dig") loadDig(); else if (skill === "expedition") loadExpeditionLevel(); else if (skill === "garden") loadGarden(); else loadFishing();
+    if (skill === "dig") loadDig(); else if (skill === "expedition") { loadExpeditionLevel(); loadExpedition(); } else if (skill === "garden") loadGarden(); else loadFishing();
   } catch (e) { Toast.error(e.code === "not_max_level" ? "Il faut être niveau 10." : friendlyError(e)); }
 }
 

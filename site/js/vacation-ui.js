@@ -175,7 +175,9 @@ const VacationUI = (function () {
       const all = await ensureCollection().catch(() => []);
       const count = new Map();
       all.forEach((c) => count.set(c.card.cardId, (count.get(c.card.cardId) || 0) + 1));
-      const list = all.filter((c) => count.get(c.card.cardId) > 1 && c.quality !== "mint").sort((a, b) => (b.card.rarity?.sortOrder || 0) - (a.card.rarity?.sortOrder || 0));
+      // Deja au soleil : pas proposee une seconde fois (GlitchTip #127).
+      const basking = new Set(((st && st.sunbath && st.sunbath.list) || []).map((x) => Number(x.pullId)));
+      const list = all.filter((c) => count.get(c.card.cardId) > 1 && c.quality !== "mint" && !basking.has(Number(c.pullId))).sort((a, b) => (b.card.rarity?.sortOrder || 0) - (a.card.rarity?.sortOrder || 0));
       sun.innerHTML = list.length ? list.map((c) => `<option value="${c.pullId}">${esc(c.card.name)} · ${QUA[c.quality] || ""} ${fmtSerial(c.serialNumber)}</option>`).join("") : '<option value="">Aucun doublon à faire bronzer</option>';
     }
     const dl = document.getElementById("vac-users");

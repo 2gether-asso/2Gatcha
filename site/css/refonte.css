@@ -409,6 +409,7 @@ select:not(.fancy-select-native):focus-visible { outline: 2px solid var(--accent
 .vend-step button { width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; font-weight: 800; background: #3f0a0a; color: #fde68a; border: none; box-shadow: none; }
 .vend-step button::before { display: none; }
 .vend-step button:disabled { opacity: 0.35; }
+.vend-step button.vend-ten, .vend-cart-qty button.vend-ten { width: auto; min-width: 34px; padding: 0 6px; border-radius: var(--radius-pill); font-size: 0.78rem; }
 /* Monnayeur + panier : colonne large, reste a l'ecran. */
 .vending-coin { position: sticky; top: calc(var(--header-h, 78px) + 12px); max-height: calc(100vh - var(--header-h, 78px) - 24px); overflow-y: auto; scrollbar-width: thin; align-items: stretch; text-align: left; gap: 10px; padding: 12px; }
 .vending-coin-row { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(252, 165, 165, 0.2); }

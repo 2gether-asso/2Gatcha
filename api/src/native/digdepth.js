@@ -13,7 +13,7 @@
 //    non creusee de la grille du moment, y compris une grille neuve apparue
 //    au coup precedent du meme lot. Memes regles et meme cout qu'un coup a la main.
 //   POST /webhook/dig { action: 'setDepth', depth }      (court-circuite le workflow)
-//   POST /webhook/minerals { userId, action: 'status' | 'sell' | 'trade', key?, count?, index? }
+//   POST /webhook/minerals { userId, action: 'status' | 'sell' | 'trade', key?, count?, index?, times? }
 
 import { ok, fail, userById, parseJson, now } from './common.js';
 import { setting, rawSetting, setSettings } from './settings.js';
@@ -182,11 +182,15 @@ function handleMinerals({ store, body }) {
   if (action === 'trade') {
     const t = setting(store, 'MineralTrades')[Math.floor(Number(body.index))];
     if (!t) return fail('unknown_trade');
-    if (!takeTier(owned, Number(t.tier), Number(t.n))) return fail('not_enough_minerals', 400, mineralsView(store, user));
+    // times (2026-12-07, GlitchTip #170 #172) : plusieurs echanges d'un coup
+    // (« Tout échanger ») au lieu de cliquer en rafale jusqu'a la limite de debit.
+    const times = Math.min(500, Math.max(1, Math.floor(Number(body.times) || 1)));
+    if (!takeTier(owned, Number(t.tier), Number(t.n) * times)) return fail('not_enough_minerals', 400, mineralsView(store, user));
     const fields = { Minerals: JSON.stringify(owned) };
-    for (const [k, v] of Object.entries(t.give || {})) if (TRADE_FIELDS[k] && Number(v) > 0) fields[k] = (Number(user[k]) || 0) + Number(v);
+    const traded = {};
+    for (const [k, v] of Object.entries(t.give || {})) if (TRADE_FIELDS[k] && Number(v) > 0) { fields[k] = (Number(user[k]) || 0) + Number(v) * times; traded[k] = Number(v) * times; }
     user = store.update('Users', user.id, fields);
-    return ok({ ...mineralsView(store, user), traded: t.give, newBoosterCount: user.BoosterCount });
+    return ok({ ...mineralsView(store, user), traded, times, newBoosterCount: user.BoosterCount });
   }
   return fail('unknown_action');
 }

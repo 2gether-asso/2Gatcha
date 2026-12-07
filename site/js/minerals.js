@@ -19,7 +19,8 @@
       <h4>Échanges</h4>
       <div class="mineral-trades">${state.trades.map((t) => {
         const have = state.tiers[t.tier - 1]?.owned || 0;
-        return `<button type="button" class="btn-secondary mineral-trade" data-trade="${t.index}" ${have < t.n ? "disabled" : ""}>${t.n} × ${esc(state.tiers[t.tier - 1]?.name || "")} &rarr; ${esc(t.label)}</button>`;
+        const max = t.n > 0 ? Math.floor(have / t.n) : 0;
+        return `<span class="mineral-trade-row"><button type="button" class="btn-secondary mineral-trade" data-trade="${t.index}" ${have < t.n ? "disabled" : ""}>${t.n} × ${esc(state.tiers[t.tier - 1]?.name || "")} &rarr; ${esc(t.label)}</button>${max > 1 ? `<button type="button" class="btn-ghost mineral-trade-all" data-trade="${t.index}" data-times="${max}" title="Faire cet échange ${max} fois d'un coup">Tout (×${max})</button>` : ""}</span>`;
       }).join("")}</div>
       <h4>Revendre</h4>
       ${owned.length ? `<div class="mineral-grid">${owned.map((m) => `
@@ -49,9 +50,10 @@
         state = res;
         Toast.success(`&#10024; ${res.sold.count} ${esc(res.sold.name)} vendu${res.sold.count > 1 ? "s" : ""} : +${res.sold.dust} poussières`);
       } else {
-        const res = await API.minerals(Session.userId, "trade", { index: Number(trade.dataset.trade) });
+        const times = Number(trade.dataset.times) || 1;
+        const res = await API.minerals(Session.userId, "trade", { index: Number(trade.dataset.trade), times });
         state = res;
-        Toast.success("&#9935;&#65039; Échange conclu !");
+        Toast.success(times > 1 ? `&#9935;&#65039; ${times} échanges conclus !` : "&#9935;&#65039; Échange conclu !");
       }
       render();
       if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();

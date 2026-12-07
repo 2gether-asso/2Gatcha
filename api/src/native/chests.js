@@ -55,7 +55,7 @@ export const schema = {
 // Tous les parametres sont reglables dans l'admin (groupe "Coffres").
 const chestCost = (store) => indexed(store, setting(store, 'ChestCost'));
 const every = (n, level) => (n > 0 ? Math.floor(level / n) : 0);
-const MAX_BATCH = 20;
+const MAX_BATCH = 25; // 20 -> 25 le 2026-12-07 (avis #138 : « Tout glisser »)
 const ALL_MAX = 50; // « Ouvrir tous les coffres » : une ouverture, au plus 50 boules
 const countOf = (body) => Math.min(MAX_BATCH, Math.max(1, Math.floor(Number(body.count) || 1)));
 

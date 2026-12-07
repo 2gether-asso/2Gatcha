@@ -25,9 +25,12 @@
       data = r;
       if (okMsg) Toast.success(typeof okMsg === "function" ? okMsg(r) : okMsg);
       render();
+      // Blocs du mode (hard-ui.js : Garde de nuit) a relire (GlitchTip #133).
+      document.dispatchEvent(new CustomEvent("companions:changed", { detail: { action: body.action } }));
       return r;
     } catch (e) {
       Toast.error(friendlyError(e));
+      if (API.STALE_ERRORS && API.STALE_ERRORS.has(e.code)) load();
       return null;
     } finally { busy = false; }
   }
@@ -150,6 +153,9 @@
     const away = data.pets.filter((p) => p.mission && !p.mission.duoOf);
     if (!form.pet || !free.some((p) => p.pet === form.pet)) form.pet = free[0] ? free[0].pet : "";
     if (form.duo && (form.duo === form.pet || !free.some((p) => p.pet === form.duo))) form.duo = "";
+    // Contrat de mercenaire (12 h, mode Hard) : toujours seul (GlitchTip #135).
+    const soloOnly = !!(data.mercenary && form.hours === 12);
+    if (soloOnly) form.duo = "";
     const lead = byPet(form.pet);
     const places = data.places;
     if (!form.place || !places.some((p) => p.key === form.place && p.open)) form.place = (places.find((p) => p.open) || {}).key || "";
@@ -160,7 +166,7 @@
       <p class="cp-muted">Le compagnon part 2, 4 ou 8 h dans un lieu du village et en rapporte un butin (meilleur dans son lieu préféré ❤️), de l'XP, des fragments d'équipement et parfois un souvenir ou un coffre. <b>Pendant la mission, il ne travaille pas dans son jeu</b> : il rentre tout seul à la fin, fait une petite pause (20 min pour 2 h, 30 min pour 4 h, 40 min pour 8 h) puis reprend sa session, sans rien perdre. Ses trouvailles l'attendent ici : « Récupérer ». À deux, le butin est plus gros et leur amitié grandit.</p>
       ${free.length ? `<div class="cp-form">
         <label>Qui part ?<select id="cp-f-pet">${free.map((p) => `<option value="${p.pet}" ${p.pet === form.pet ? "selected" : ""}>${p.icon} ${esc(p.label)} (niv. ${p.level})</option>`).join("")}</select></label>
-        <label>Avec (duo)<select id="cp-f-duo"><option value="">Seul${lead && lead.fem ? "e" : ""}</option>${free.filter((p) => p.pet !== form.pet).map((p) => `<option value="${p.pet}" ${p.pet === form.duo ? "selected" : ""}>${p.icon} ${esc(p.label)}</option>`).join("")}</select></label>
+        <label>Avec (duo)<select id="cp-f-duo" ${soloOnly ? 'disabled title="Le contrat de mercenaire se fait seul"' : ""}><option value="">Seul${lead && lead.fem ? "e" : ""}</option>${free.filter((p) => p.pet !== form.pet).map((p) => `<option value="${p.pet}" ${p.pet === form.duo ? "selected" : ""}>${p.icon} ${esc(p.label)}</option>`).join("")}</select></label>
         <div class="cp-hours" role="radiogroup" aria-label="Durée">${data.hours.map((h) => `<button type="button" role="radio" aria-checked="${form.hours === h}" class="${form.hours === h ? "on" : ""}" data-cp-hours="${h}" ${h >= 8 && !canLong ? `disabled title="Niveau ${data.longAt} requis"` : h === 12 && form.duo ? `disabled title="Un contrat se fait seul"` : ""}>${h === 12 ? "🗡️ " : ""}${h} h</button>`).join("")}</div>
         ${data.mercenary && form.hours === 12 ? `<p class="cp-merc">🗡️ <b>Contrat de mercenaire</b> (mode Hard) : butin doublé et une pierre de braise, mais ${data.mercenary.injury} % de risque de rentrer blessé (24 h sans travailler). Seul, sans duo.</p>` : ""}
       </div>

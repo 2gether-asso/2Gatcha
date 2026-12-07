@@ -8,6 +8,16 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2026-12-07', title: 'Ouvertures plus rapides et petits soucis réglés', items: [
+    'Ouverture : les gros lots de boosters partent par paquets de 10, beaucoup plus vite, sans pause anti-spam au-delà de 60 boosters',
+    'Sélection de boosters : boutons +10 et −10 pour remplir ou vider plus vite',
+    'Gatchapon de coffres : bouton « Tout glisser » pour mettre toutes tes pièces d’un coup (jusqu’à 25)',
+    'Session rapide : plus de rechargement de la page à la fermeture, tout se met à jour sur place',
+    '« Tout récupérer » et la Session rapide ne proposent plus ce qui est fermé dans le mode du moment (Boîte et Dé du jour en Hard)',
+    'Comptoir des minéraux : bouton « Tout » pour faire un échange plusieurs fois d’un coup',
+    'Dinos : « Pondre un œuf » est grisé quand le nid est plein ; trempe grisée sans les poussières ; contrat de mercenaire toujours seul',
+    'Fusions et restaurations : les exemplaires rangés au coffre ne sont plus proposés ; une carte au soleil n’est plus proposée deux fois'
+  ] },
   { date: '2026-12-01', title: 'Le Hard a gagné : vingt nouvelles épreuves, partout dans le jeu', items: [
     'Les exclusivités du Hard ne sont plus rangées sur la page Mode du moment : chacune est là où tu joues déjà (accueil, ouverture, jeux, collection, communauté, boutique, coffre, compagnons, profil). La page du mode garde la liste des règles avec un lien « Y aller »',
     'Accueil : bulletin de survie (tempête, raid, nuisible, ruée, nuit des voleurs), trois vies pour tout le Hard, serment du jour à tenir avant minuit, piste Survivant',

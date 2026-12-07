@@ -507,7 +507,7 @@ function furnace(store, user, pullId) {
 }
 
 // ------------------------------------------------------------------ trempe
-function temperView(store, user) { const c = hardCfg(store); return { done: user.HardTemperDay === today(), cost: c.temperDust, chance: Math.round(c.temperChance * 100) }; }
+function temperView(store, user) { const c = hardCfg(store); return { done: user.HardTemperDay === today(), cost: c.temperDust, chance: Math.round(c.temperChance * 100), canAfford: (Number(user.StardustCount) || 0) >= c.temperDust }; }
 function temper(store, user, pullId) {
   const v = temperView(store, user);
   if (v.done) return fail('already_done', 400, { temper: v });

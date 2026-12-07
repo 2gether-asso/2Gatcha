@@ -983,6 +983,7 @@
 .mineral-counter h3 small { color: var(--text-dim); font-weight: 400; margin-left: 6px; font-size: 0.8rem; }
 .mineral-counter h4 { margin: 14px 0 8px; font-size: 0.9rem; }
 .mineral-tiers, .mineral-trades { display: flex; flex-wrap: wrap; gap: 6px; }
+.mineral-trade-row { display: inline-flex; gap: 4px; align-items: stretch; }
 .mineral-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
 .mineral-card { display: grid; justify-items: center; gap: 4px; padding: 10px; border-radius: 12px; text-align: center; background: var(--bg-panel-2); border: 1px solid var(--border-soft); }
 .mineral-card img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }

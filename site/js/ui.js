@@ -76,6 +76,8 @@ const Toast = {
     // la page reste, en information, sans remontee GlitchTip.
     const st = typeof API !== "undefined" && API._lastStale;
     if (st && Date.now() - st.at < 3000) { API._lastStale = null; this.info(msg); return; }
+    const pace = typeof API !== "undefined" && API._lastPace;
+    if (pace && Date.now() - pace.at < 3000) { API._lastPace = null; if (!pace.toasted) this.info(msg); return; }
     // Le joueur vient lui-meme d'annuler (exemplaire en edition limitee garde) :
     // simple information, rien a remonter (GlitchTip #32).
     if (typeof COMMON_ERRORS !== "undefined" && msg === COMMON_ERRORS.edition_kept) { this.info(msg); return; }

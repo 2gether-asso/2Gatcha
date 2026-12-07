@@ -208,7 +208,11 @@
       collection = null;
       await load();
       if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
-    } catch (e) { if (e.code !== "edition_kept") Toast.error(friendlyError(e)); else Toast.info(friendlyError(e)); }
+    } catch (e) {
+      if (e.code !== "edition_kept") Toast.error(friendlyError(e)); else Toast.info(friendlyError(e));
+      // Ecran en retard (carte deja purifiee ailleurs, GlitchTip #119) : on relit.
+      if (API.STALE_ERRORS && API.STALE_ERRORS.has(e.code)) { collection = null; load(); }
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {

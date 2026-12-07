@@ -102,6 +102,17 @@ const Gyro = {
 const COMMON_ERRORS = {
   // Compagnons V2 (2026-11-16).
   pet_cooldown: "Encore un peu de patience avant le prochain geste.",
+  not_cursed: "Cette carte n'est plus maudite : la liste se met à jour.",
+  // Refus attendus d'un ecran en retard (api.js STALE_ERRORS) sans message de page (2026-12-07, GlitchTip #110).
+  already_walked: "Déjà promené aujourd'hui.", nobody_to_walk: "Personne à promener pour l'instant.", place_closed: "Ce lieu est fermé à cette heure-ci.",
+  dog_max_time: "Milo a déjà assez de temps de travail.", cat_max_time: "Moka a déjà assez de temps de travail.", bunny_max_time: "Déjà assez de temps de travail.",
+  mole_max_time: "Déjà assez de temps de travail.", rat_max_time: "Déjà assez de temps de travail.", dog_tired: "Milo est fatigué : laisse-le se reposer.",
+  nothing_ready: "Rien de prêt pour l'instant : c'est déjà récolté.", no_free_plot: "Toutes les parcelles sont occupées.", nothing_to_fertilize: "Rien à fertiliser.",
+  nothing_to_clean: "Rien à ramasser.", nothing_to_collect: "Rien à récupérer.", nothing_to_feed: "Personne n'a faim pour l'instant.",
+  tile_already_dug: "Cette case est déjà fouillée.", egg_not_ready: "Cet œuf n'est pas encore prêt.", already_running: "C'est déjà en cours.",
+  already_done: "Déjà fait aujourd'hui.", no_expedition: "Aucune expédition en cours.", pet_away: "Ce compagnon est en mission.",
+  already_sunbathing: "Cette carte bronze déjà.", max_eggs: "Le nid est plein : fais d'abord éclore un œuf.",
+  destination_locked: "Ce lieu n'est pas encore débloqué.",
   pet_on_mission: "Ce compagnon est en mission : il reprendra le travail à son retour (page Compagnons).",
   mission_running: "La mission n'est pas encore terminée.", no_mission: "Aucune mission en cours.", duo_unavailable: "Ce partenaire n'est pas disponible.",
   quest_not_done: "Pas encore : termine d'abord sa quête.", path_chosen: "La voie est déjà choisie.", level_too_low: "Niveau trop bas pour ça.",

@@ -18,7 +18,8 @@ const QuickSession = (function () {
       settled(API.guildChestV2 ? API.guildChestV2(uid, "status") : Promise.reject())
     ]);
     const steps = [];
-    if (garden && garden.readyCount) {
+    const shut = (st, key) => !!(st && st.featureClosed) || (typeof featureClosed === "function" && featureClosed(key));
+    if (garden && garden.readyCount && !shut(garden, "garden")) {
       steps.push({ key: "garden", icon: "&#129530;", label: `Récolter le jardin (${garden.readyCount} parcelle${garden.readyCount > 1 ? "s" : ""})`,
         claim: () => API.garden(uid, "harvest"),
         describe: (r) => { const g = (r && r.gained) || {}; return [`+${g.worms || 0} vers`, g.bait ? `+${g.bait} appât${g.bait > 1 ? "s" : ""} doré${g.bait > 1 ? "s" : ""}` : "", g.dust ? `+${g.dust} &#10024;` : "", g.rare ? `${g.rare.icon} ${esc(g.rare.label)}` : ""].filter(Boolean).join(" · "); } });
@@ -29,7 +30,7 @@ const QuickSession = (function () {
         claim: () => API.expedition(uid, "claim"),
         describe: (r) => { const w = (r && r.reward) || {}; return [`+${w.dust || 0} poussières`, w.boosters ? `+${w.boosters} jeton${w.boosters > 1 ? "s" : ""} booster` : "", ...(w.resources || []).map((x) => `+${x.n} ${esc(x.label)}`)].filter(Boolean).join(" · "); } });
     }
-    if (chest && chest.freeAvailable) {
+    if (chest && chest.freeAvailable && !shut(chest, "guildChest")) {
       steps.push({ key: "guild-free", icon: "&#127873;", label: "Pioche gratuite du coffre de guilde",
         claim: () => API.guildChestV2(uid, "free"),
         describe: (r) => (r && r.taken ? `${esc(r.taken.name)} rejoint ta collection` : "") });
@@ -61,7 +62,20 @@ const QuickSession = (function () {
     document.body.appendChild(overlay);
     if (typeof syncScrollLock === "function") syncScrollLock();
     let changed = false;
-    const close = () => { overlay.remove(); if (typeof syncScrollLock === "function") syncScrollLock(); if (changed) location.reload(); };
+    // Fermeture (2026-12-07, avis #208) : plus de rechargement complet de la
+    // page, l'en-tete, les pastilles et les panneaux qui ecoutent se relisent.
+    const doneKeys = [];
+    const close = () => {
+      overlay.remove();
+      if (typeof syncScrollLock === "function") syncScrollLock();
+      if (!changed) return;
+      if (API.invalidate) API.invalidate();
+      if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
+      if (typeof loadNavBadges === "function") loadNavBadges();
+      document.dispatchEvent(new CustomEvent("rewards:claimed", { detail: { keys: doneKeys } }));
+      document.dispatchEvent(new CustomEvent("live:refresh"));
+      window.dispatchEvent(new CustomEvent("api:claimed", { detail: { name: "quick-session" } }));
+    };
     overlay.addEventListener("click", (e) => { if (e.target === overlay || e.target.closest("[data-qs-close]")) close(); });
 
     let rewards = { items: [] };
@@ -90,7 +104,7 @@ const QuickSession = (function () {
         state.innerHTML = '<span class="spinner qs-spin" aria-hidden="true"></span> en cours';
         try {
           const res = await s.claim();
-          ok++; changed = true;
+          ok++; changed = true; doneKeys.push(s.key);
           row.classList.add("done");
           state.innerHTML = `&#10004;&#65039; ${s.describe ? s.describe(res || {}) || "fait" : "fait"}`;
         } catch (e) {
@@ -102,7 +116,7 @@ const QuickSession = (function () {
       }
       if (ok && typeof confetti === "function") confetti({ particleCount: 80 + ok * 20, spread: 100, origin: { y: 0.4 } });
       if (typeof Haptics !== "undefined" && ok) Haptics.buzz([20, 40, 20]);
-      overlay.querySelector(".qs-lead").textContent = `${ok} action${ok > 1 ? "s" : ""} faite${ok > 1 ? "s" : ""}${ko ? `, ${ko} impossible${ko > 1 ? "s" : ""}` : ""}. La page se met à jour à la fermeture.`;
+      overlay.querySelector(".qs-lead").textContent = `${ok} action${ok > 1 ? "s" : ""} faite${ok > 1 ? "s" : ""}${ko ? `, ${ko} impossible${ko > 1 ? "s" : ""}` : ""}. Tout se met à jour à la fermeture.`;
       overlay.querySelector(".contract-modal-foot").innerHTML = '<button type="button" class="btn" data-qs-close>Super !</button>';
       overlay.querySelector("[data-qs-close]").focus();
     });

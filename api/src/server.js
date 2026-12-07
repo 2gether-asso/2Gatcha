@@ -355,13 +355,16 @@ async function handleBatch(req, res, url) {
 // 2026-10-31 : + fouille (« Tout fouiller », seulement l'action dig). Limite
 // portee de 50 a 2000 : « tout decrafter » tient en une requete (16 ms par
 // decraft a la taille de la prod), le site decoupe seul au-dela.
-const BATCH_WRITE_PATHS = new Set(['disenchant', 'altar-sacrifice', 'craft', 'foil-upgrade', 'card-quality-repair', 'personal-vault', 'wishlist', 'trade', 'showcase', 'dig']);
+// 2026-12-07 (avis #134) : + ouverture de boosters en lot (open-pack), au plus
+// 100 par requete : 60 boosters et plus ne butent plus sur la limite de debit.
+const BATCH_WRITE_PATHS = new Set(['disenchant', 'altar-sacrifice', 'craft', 'foil-upgrade', 'card-quality-repair', 'personal-vault', 'wishlist', 'trade', 'showcase', 'dig', 'open-pack']);
 const BATCH_WRITE_ACTIONS = { dig: new Set(['dig']) };
 const BATCH_WRITE_MAX = 2000;
+const BATCH_WRITE_CAP = { 'open-pack': 100 };
 async function handleBatchWrite(req, res, url) {
   const { path: rawPath, calls } = await readBody(req);
   const hookPath = String(rawPath || '').replace(/^\/+|\/+$/g, '');
-  if (!BATCH_WRITE_PATHS.has(hookPath) || !Array.isArray(calls) || !calls.length || calls.length > BATCH_WRITE_MAX) return sendJson(res, req, 400, { error: 'invalid_batch' });
+  if (!BATCH_WRITE_PATHS.has(hookPath) || !Array.isArray(calls) || !calls.length || calls.length > (BATCH_WRITE_CAP[hookPath] || BATCH_WRITE_MAX)) return sendJson(res, req, 400, { error: 'invalid_batch' });
   const token = bearer(req);
   const limited = native.gate({ token, ip: clientIp(req), body: calls[0] && typeof calls[0] === 'object' ? calls[0] : {}, isWrite: true });
   if (limited) return sendGate(res, req, limited);

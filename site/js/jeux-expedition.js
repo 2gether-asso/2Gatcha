@@ -192,6 +192,8 @@ async function startExpedition(hours, cardId) {
     Toast.success(`C'est parti pour ${hours} h d'expédition${d ? ` : ${d.icon} ${escHtml(d.name)}` : ""} !`);
     await renderExpedition(res);
   } catch (e) {
+    // Lieu reverrouille (prestige d'expedition, GlitchTip #142) : simple information, l'ecran se recale.
+    if (e.code === "destination_locked") { expeditionDest = ""; Toast.info(`Ce lieu se débloque au niveau ${e.data?.level || "?"} d'expédition : choisis-en un autre.`); loadExpedition(); return; }
     Toast.error({ already_running: "Une expédition est déjà en cours.", card_not_owned: "Tu ne possèdes plus cette carte.", destination_locked: `Destination débloquée au niveau ${e.data?.level || "?"} d'expédition.`, unknown_destination: "Destination inconnue." }[e.code] || friendlyError(e));
     loadExpedition();
   } finally {

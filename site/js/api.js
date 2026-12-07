@@ -285,7 +285,7 @@ const API = {
       if (!/index\.html$|\/$/.test(location.pathname) || !location.search.includes("relogin")) location.replace("index.html?relogin=1");
     } else if (res.status === 429 && !this._quietRate && typeof Toast !== "undefined" && Date.now() - (this._lastRateToast || 0) > 60000) {
       this._lastRateToast = Date.now();
-      Toast.error(`Doucement ! Trop d'actions d'affilée : réessaie dans ${data.retryAfter || 60} s.`);
+      Toast.miss(`Doucement ! Trop d'actions d'affilée : réessaie dans ${data.retryAfter || 60} s.`);
     }
   },
 
@@ -307,6 +307,10 @@ const API = {
         // "Deja recupere" (bouton reste affiche apres une recuperation
         // ailleurs, double clic...) : pas une vraie erreur pour le joueur.
         if (this.BENIGN_ERRORS[data.error]) this._lastBenign = { code: data.error, at: Date.now() };
+        // Refus de rythme (2026-12-07, GlitchTip #139 #170 #172) : trop vite,
+        // rien de casse. Le toast de la page devient une information (ou
+        // disparait si la limite de debit vient deja d'etre annoncee).
+        else if (res.status === 429 || this.PACE_ERRORS.has(data.error)) this._lastPace = { code: data.error, at: Date.now(), toasted: res.status === 429 && Date.now() - (this._lastRateToast || 0) < 1500 };
         // Refus attendu sur un ecran en retard (compagnon parti en mission,
         // limite deja atteinte, recolte deja faite...) : le toast qui suit est
         // une information, rien a remonter, et la page se recharge (api:stale).
@@ -332,8 +336,11 @@ const API = {
     "pet_on_mission", "pet_cooldown", "daily_limit", "weekly_cap", "already_walked", "nobody_to_walk", "place_closed",
     "dog_max_time", "cat_max_time", "bunny_max_time", "mole_max_time", "rat_max_time", "dog_tired",
     "nothing_ready", "no_free_plot", "nothing_to_fertilize", "nothing_to_clean", "nothing_to_collect", "nothing_to_feed",
-    "tile_already_dug", "egg_not_ready", "already_running", "already_done", "already_owned", "no_expedition", "trade_not_pending", "offer_no_longer_available"
+    "tile_already_dug", "egg_not_ready", "already_running", "already_done", "already_owned", "no_expedition", "trade_not_pending", "offer_no_longer_available",
+    // 2026-12-07 (GlitchTip #119 #133 #135 #127 #158) : carte plus maudite, compagnon parti, partenaire pris, carte deja au soleil, nid plein.
+    "not_cursed", "pet_away", "duo_unavailable", "already_sunbathing", "max_eggs"
   ]),
+  PACE_ERRORS: new Set(["rate_limited", "slow_down"]),
   BENIGN_ERRORS: { nothing_to_claim: "Rien à récupérer : c'est déjà fait.", already_claimed: "Déjà récupéré.", already_rerolled: "Déjà fait aujourd'hui.", goal_not_reached: "L'objectif n'est pas encore atteint." },
 
   // Annonces renvoyees par l'API apres une action (defi accompli, succes

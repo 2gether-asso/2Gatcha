@@ -348,6 +348,16 @@ export function createNative({ store, withLock, captureError = () => {}, workflo
     },
     // Regles verifiees avant un workflow : null = OK, sinon la reponse.
     beforeWorkflow(path, request) {
+      // Joueur absent ou inconnu (session perdue cote site : userId null) :
+      // refus propre au lieu d'un workflow qui plante sur la ligne Users 0
+      // (GlitchTip #173 / #174, quests). Seulement quand le corps nomme un
+      // userId et qu'aucun admin n'agit.
+      const b = request && request.body;
+      if (b && typeof b === 'object' && 'userId' in b && !b.discordId) {
+        const uid = Number(b.userId) || 0;
+        if (!uid) return { status: 401, json: { error: 'auth_required' } };
+        if (!store.get('Users', uid)) return { status: 404, json: { error: 'unknown_user' } };
+      }
       for (const m of [testaccount, secrets, forbidden, rewards, collectionV2, features, starter, ripen, digdepth, modeperks, pity, balance, comfort, rules, levels, expedition2, market, modefun, pets]) {
         try {
           const denied = m.beforeWorkflow({ store, path, request });
@@ -376,6 +386,9 @@ export function createNative({ store, withLock, captureError = () => {}, workflo
         }
       }
       if (method === 'POST') observe(path, body, response);
+      if (response && response.status === 200 && response.json && typeof response.json === 'object' && !Array.isArray(response.json)) {
+        try { const off = features.closedInfo(store, path); if (off) response.json.featureClosed = off; } catch (e) { captureError(e, { hook: 'featureClosed' }); }
+      }
       discord.attachPending(response);
       return response;
     },

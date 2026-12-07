@@ -325,7 +325,11 @@ var Monitor = {
 (function initErrorTracking() {
   var dsn = window.APP_CONFIG.glitchtipDsn;
   // Un DSN sans cle publique (https://<cle>@...) serait refuse par le SDK.
-  if (!dsn || dsn.indexOf("@") === -1 || /^(localhost|127\.)/.test(window.location.hostname)) { Monitor.queue = []; Monitor.capture = function () {}; return; }
+  // Robots d'indexation (apercus de liens Meta, Google...) : ils chargent les
+  // pages a moitie et sur le domaine de l'API, d'ou des « API is not defined »
+  // sans joueur derriere (GlitchTip #121, #126, #177, #195). Rien n'est remonte.
+  var bot = /bot\b|crawler|spider|webindexer|facebookexternalhit|preview|headless|lighthouse/i.test(navigator.userAgent || "");
+  if (bot || !dsn || dsn.indexOf("@") === -1 || /^(localhost|127\.)/.test(window.location.hostname)) { Monitor.queue = []; Monitor.capture = function () {}; return; }
   var s = document.createElement("script");
   s.src = "https://browser.sentry-cdn.com/11.4.0/bundle.tracing.min.js";
   s.integrity = "sha384-leCZtyH0v+/d38CQgHkDf/buaYk8uIH2vrAwzlLXVLKTcrvUWEUGan36c9ooM12N";

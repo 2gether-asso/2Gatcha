@@ -36,6 +36,8 @@
 
   function add(id, delta = 1) {
     const k = keyOf(id);
+    // +10 (avis #130) : prend ce qui reste de jetons au lieu de refuser.
+    if (delta > 1) delta = Math.max(1, Math.min(delta, usableBoosters() - total()));
     const n = (items.get(k) || 0) + delta;
     if (delta > 0 && total() + delta > usableBoosters()) { Toast.info(usableBoosters() ? "Plus de jeton à glisser : ta sélection utilise déjà tous tes jetons." : "Plus de jeton booster pour l'instant."); return; }
     if (n > 0) items.set(k, n); else items.delete(k);
@@ -67,7 +69,7 @@
     box.innerHTML = n
       ? `<div class="vend-cart-head"><span>Sélection <strong>${n}</strong><small> / ${max} jeton${max > 1 ? "s" : ""}</small></span><button type="button" class="vend-cart-clear" data-cart-clear>Vider</button></div>
          <span class="vend-cart-gauge" aria-hidden="true"><span style="width:${max ? Math.min(100, (n / max) * 100) : 0}%"></span></span>
-         <ul class="vend-cart-list">${[...items].map(([id, q]) => `<li>${thumb(id)}<span class="vend-cart-name">${escHtml(nameOf(id))}</span><span class="vend-cart-qty"><button type="button" data-cart-dec="${id}" aria-label="Retirer un booster ${escHtml(nameOf(id))}">−</button><b>${q}</b><button type="button" data-cart-inc="${id}" aria-label="Ajouter un booster ${escHtml(nameOf(id))}" ${n >= max ? "disabled" : ""}>+</button></span></li>`).join("")}</ul>
+         <ul class="vend-cart-list">${[...items].map(([id, q]) => `<li>${thumb(id)}<span class="vend-cart-name">${escHtml(nameOf(id))}</span><span class="vend-cart-qty">${q > 10 ? `<button type="button" class="vend-ten" data-cart-dec="${id}" data-step="10" aria-label="Retirer 10 boosters ${escHtml(nameOf(id))}">−10</button>` : ""}<button type="button" data-cart-dec="${id}" aria-label="Retirer un booster ${escHtml(nameOf(id))}">−</button><b>${q}</b><button type="button" data-cart-inc="${id}" aria-label="Ajouter un booster ${escHtml(nameOf(id))}" ${n >= max ? "disabled" : ""}>+</button>${max - n > 1 ? `<button type="button" class="vend-ten" data-cart-inc="${id}" data-step="10" aria-label="Ajouter 10 boosters ${escHtml(nameOf(id))}">+${Math.min(10, max - n)}</button>` : ""}</span></li>`).join("")}</ul>
          ${eachBtn}
          ${items.size > 1
            ? `<button type="button" class="btn vend-cart-go" data-cart-open-all>&#127183; Tout ouvrir d'un coup <small>(${Math.min(n, OPEN_ALL_MAX)} boosters${n > OPEN_ALL_MAX ? ` sur ${n}` : ""})</small></button>
@@ -84,7 +86,7 @@
       let step = tile.querySelector(".vend-step");
       if (!q) { if (step) step.remove(); return; }
       if (!step) { step = document.createElement("div"); step.className = "vend-step"; (tile.querySelector(".ext-art") || tile).appendChild(step); }
-      step.innerHTML = `<button type="button" data-cart-dec="${id}" aria-label="Retirer un booster">−</button><b>×${q}</b><button type="button" data-cart-inc="${id}" aria-label="Ajouter un booster" ${n >= max ? "disabled" : ""}>+</button>`;
+      step.innerHTML = `<button type="button" data-cart-dec="${id}" aria-label="Retirer un booster">−</button><b>×${q}</b><button type="button" data-cart-inc="${id}" aria-label="Ajouter un booster" ${n >= max ? "disabled" : ""}>+</button>${max - n > 1 ? `<button type="button" class="vend-ten" data-cart-inc="${id}" data-step="10" aria-label="Ajouter jusqu'à 10 boosters">+${Math.min(10, max - n)}</button>` : ""}`;
     });
     renderMobileBar(n);
     // Noms des extensions connus : les lots du murissoir se redessinent.
@@ -180,8 +182,8 @@
   document.addEventListener("click", (e) => {
     const t = e.target;
     const inc = t.closest("[data-cart-inc]"), dec = t.closest("[data-cart-dec]");
-    if (inc) add(inc.dataset.cartInc, 1);
-    else if (dec) add(dec.dataset.cartDec, -1);
+    if (inc) add(inc.dataset.cartInc, Number(inc.dataset.step) || 1);
+    else if (dec) add(dec.dataset.cartDec, -(Number(dec.dataset.step) || 1));
     else if (t.closest("[data-cart-clear]")) { items.clear(); ripenPick = false; save(); render(); }
     else if (t.closest("[data-cart-each]")) { eachIds().filter((k) => !items.has(k)).forEach((k) => { if (total() < usableBoosters()) items.set(k, 1); }); save(); if (typeof Sfx !== "undefined" && Sfx.click) Sfx.click(); render(); }
     else if (t.closest("[data-cart-scroll]")) document.getElementById("vend-cart")?.scrollIntoView({ behavior: "smooth", block: "center" });

@@ -127,6 +127,14 @@ export function gate(store, method, path, body = {}) {
   if (storm && storm.active && storm.feature === f.key) return fail('feature_disabled', 403, { feature: f.key, label: f.label, mode: mode.key, storm: true, message: `⛈️ Tempête : ${storm.label} est fermée jusqu’à ${storm.to} h.` });
   return fail('feature_disabled', 403, { feature: f.key, label: f.label, mode: mode.key, message: `Fermé en mode ${mode.label} : ${f.label.replace(/\s*\(.*\)$/, '')}.` });
 }
+// Lecture d'une fonctionnalite fermee (2026-12-07, GlitchTip #117 #123 #128
+// #131 #147) : l'etat reste lisible mais dit « fermee », pour que le centre de
+// recompenses et la Session rapide ne proposent plus une action refusee.
+export function closedInfo(store, path) {
+  const f = disabled(store).find((x) => x.paths.includes(path));
+  if (!f) return null;
+  return { feature: f.key, label: f.label, message: `Fermé en mode ${currentMode(store).label} : ${f.label.replace(/\s*\(.*\)$/, '')}.` };
+}
 export function beforeWorkflow({ store, path, request }) {
   return gate(store, 'POST', path, request.body || {});
 }

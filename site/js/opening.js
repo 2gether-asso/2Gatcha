@@ -1214,9 +1214,50 @@ async function startOpening(ext) {
         if (quantity > 3 && hint) hint.textContent = `Ouverture… ${doneCount} / ${quantity} boosters`;
       }
     };
+    // Lot en une requete par paquet de 10 (2026-12-07, avis #134) : route
+    // batch-write du serveur, un paquet = une seule ecriture dans la limite de
+    // debit. Plus de pause anti-spam au-dela de 60 boosters. Serveur pas a
+    // jour (invalid_batch) : on repasse aux appels un par un ci-dessous.
+    const BATCH_OPEN = 10;
+    const fetchBatched = async () => {
+      while (!fetchError && nextIdx < quantity) {
+        const from = nextIdx, upto = Math.min(quantity, from + BATCH_OPEN);
+        const bodies = [];
+        const mo = modeOptions(), packOpts = { ...(mo.bet ? { bet: true } : {}), ...(mo.edge ? { edge: true } : {}) };
+        for (let i = from; i < upto; i++) {
+          const pe = extAt(i);
+          bodies.push({ ...(pe.mystery ? { userId: Session.userId, mystery: true } : { userId: Session.userId, extensionId: pe.id }), ...packOpts });
+        }
+        let out;
+        try { out = await API.post("batchWrite", { path: "open-pack", calls: bodies }); } catch (err) {
+          if (err && (err.code === "invalid_batch" || err.code === "not_found")) return false;
+          if (err && err.code === "rate_limited") { pauseUntil = Date.now() + (Math.max(1, Number(err.data && err.data.retryAfter) || 60) + 1) * 1000; await waitPause(); continue; }
+          fetchError = fetchError || err; break;
+        }
+        const results = (out && out.results) || [];
+        try { if (API._announceBatch) API._announceBatch(results, "openPack", bodies[0]); } catch (e) { /* annonces facultatives */ }
+        for (let k = 0; k < results.length; k++) {
+          const r = results[k], i = from + k, pe = extAt(i);
+          if (r && r.status === 200 && r.json && !r.json.error) { fetched[i] = { res: r.json, simExt: pe, pe }; doneCount++; continue; }
+          const e = new Error((r && r.json && (r.json.message || r.json.error)) || "open_failed");
+          e.code = r && r.json && r.json.error; e.data = r && r.json;
+          fetchError = fetchError || e;
+          break;
+        }
+        nextIdx = upto;
+        if (hint) hint.textContent = `Ouverture… ${doneCount} / ${quantity} boosters`;
+      }
+      return true;
+    };
     // Pendant les pauses, pas de toast « Doucement ! » : le compte a rebours suffit.
     API._quietRate = !sim;
-    try { await Promise.all(Array.from({ length: sim ? 1 : Math.min(3, quantity) }, fetchOne)); } finally { API._quietRate = false; }
+    // Pendant le chargement, rien a accelerer (avis #134) : le texte le dit.
+    const skipText = skipHint.textContent;
+    if (quantity > 3) skipHint.textContent = "Préparation des boosters…";
+    try {
+      const batched = !sim && quantity > 3 ? await fetchBatched() : false;
+      if (!batched) await Promise.all(Array.from({ length: sim ? 1 : Math.min(3, quantity - nextIdx) || 1 }, fetchOne));
+    } finally { API._quietRate = false; skipHint.textContent = skipText; }
     if (fetchError && fetchError.code !== "no_boosters" && !fetched.some(Boolean)) throw fetchError;
     let opened = 0;
     for (let i = 0; i < quantity; i++) {
@@ -1451,7 +1492,7 @@ let chestState = null;
 let lastOpenMode = "pack";
 // Nombre de coffres de la prochaine ouverture (plusieurs d'un coup, 2026-10-15).
 let chestOpenCount = 1;
-const CHEST_MAX_BATCH = 20;
+const CHEST_MAX_BATCH = 25;
 // Gatchapon (2026-10-18) : palier du coffre en cours d'ouverture (boule du bac).
 let chestTier = null;
 // « Ouvrir tous les coffres » (2026-10-30) : toutes les boules du bac en une
@@ -1481,6 +1522,9 @@ function renderChests() {
   const spin5 = document.getElementById("gatcha-spin5-btn");
   spin5.hidden = st.chests < 2;
   spin5.textContent = `×${Math.min(5, st.chests)}`;
+  // Tout glisser (avis #138) : toutes les pieces d'un coup, CHEST_MAX_BATCH au plus.
+  const spinAll = document.getElementById("gatcha-spinall-btn");
+  if (spinAll) { spinAll.hidden = st.chests <= 5; spinAll.textContent = `Tout glisser (×${Math.min(st.chests, CHEST_MAX_BATCH)})`; }
   // Bac : boules gagnees, par palier.
   const owned = tiers.filter((t) => t.balls > 0).sort((a, b) => b.tier - a.tier);
   document.getElementById("gatcha-tray").innerHTML = owned.length
@@ -1704,6 +1748,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("chest-buy-btn").addEventListener("click", (e) => buyChest(e.currentTarget));
   document.getElementById("gatcha-spin-btn").addEventListener("click", () => spinGatcha(1));
   document.getElementById("gatcha-spin5-btn").addEventListener("click", () => spinGatcha(5));
+  document.getElementById("gatcha-spinall-btn")?.addEventListener("click", () => spinGatcha(CHEST_MAX_BATCH));
   document.getElementById("gatcha-tray").addEventListener("click", (e) => { const b = e.target.closest("[data-open-tier]"); if (b) openChestModal(Number(b.dataset.n) || 1, Number(b.dataset.openTier)); else if (e.target.closest("[data-open-all]")) openChestModal(chestAllAvail(), null, true); });
   document.getElementById("chest-buy5-btn").addEventListener("click", (e) => buyChest(e.currentTarget, 5));
 

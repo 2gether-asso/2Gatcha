@@ -80,7 +80,9 @@ try {
       assert.equal(r.status, 200, p);
       assert.equal(r.json.results.length, 1, p);
     }
-    assert.equal((await post('batch-write', { path: 'open-pack', calls: [{ userId: uid }] })).status, 400);
+    // Ouverture en lot (2026-12-07, avis #134) : acceptee, 100 boosters par requete au plus.
+    assert.equal((await post('batch-write', { path: 'open-pack', calls: [{ userId: uid }] })).status, 200);
+    assert.equal((await post('batch-write', { path: 'open-pack', calls: Array(101).fill({ userId: uid }) })).status, 400);
   });
 
   await test("lot d'ecritures : limite a 2000, decraft refuse comme a l'unite si l'exemplaire n'existe plus", async () => {

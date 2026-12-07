@@ -842,7 +842,7 @@
   async function upgradeFinish(cardId, fromFinish) {
     const card = cardOf(cardId);
     const toFinish = FINISH_ORDER[FINISH_ORDER.indexOf(fromFinish) + 1];
-    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => Coll.finishOf(c) === fromFinish);
+    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => !c.inVault && Coll.finishOf(c) === fromFinish);
     const selection = await FusionPicker.open({
       title: "Fusionner en " + FINISH_LABELS[toFinish],
       intro: `Choisis les <strong>5 exemplaires ${FINISH_LABELS[fromFinish]}</strong> de <strong>${escapeHtml(card?.name || "cette carte")}</strong> à sacrifier, et le numéro que gardera le nouvel exemplaire <strong>${FINISH_LABELS[toFinish]}</strong>. La meilleure qualité sacrifiée est conservée.`,
@@ -863,7 +863,7 @@
   async function repairQuality(cardId, fromQuality) {
     const card = cardOf(cardId);
     const toQuality = QUALITY_ORDER[QUALITY_ORDER.indexOf(fromQuality) + 1];
-    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => Coll.qualityOf(c) === fromQuality);
+    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => !c.inVault && Coll.qualityOf(c) === fromQuality);
     const selection = await FusionPicker.open({
       title: "Restaurer en " + QUALITY_LABELS[toQuality],
       intro: `Choisis les <strong>3 exemplaires ${QUALITY_LABELS[fromQuality]}</strong> de <strong>${escapeHtml(card?.name || "cette carte")}</strong> à consommer, et le numéro que gardera le nouvel exemplaire <strong>${QUALITY_LABELS[toQuality]}</strong>. La meilleure finition consommée est conservée.`,

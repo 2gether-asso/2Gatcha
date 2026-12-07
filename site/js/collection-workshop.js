@@ -866,7 +866,8 @@
     const order = isFinish ? FINISH_ORDER : QUALITY_ORDER;
     const labels = isFinish ? FINISH_LABELS_LONG : QUALITY_LABELS;
     const to = order[order.indexOf(from) + 1];
-    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => (isFinish ? Coll.finishOf(c) : Coll.qualityOf(c)) === from);
+    // Exemplaires au coffre : ignores par le serveur (GlitchTip #124).
+    const copies = (state.ownedMap.get(cardId)?.copies || []).filter((c) => !c.inVault && (isFinish ? Coll.finishOf(c) : Coll.qualityOf(c)) === from);
     const selection = await FusionPicker.open(isFinish ? {
       title: "Fusionner en " + labels[to],
       intro: `Choisis les <strong>5 exemplaires ${labels[from]}</strong> de <strong>${escapeHtml(card?.name || "cette carte")}</strong> à sacrifier, et le numéro que gardera le nouvel exemplaire <strong>${labels[to]}</strong>. La meilleure qualité sacrifiée est conservée.`,
