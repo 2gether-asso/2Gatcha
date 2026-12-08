@@ -61,7 +61,7 @@ function view(store, user) {
     level: levelForXp(Number(user.XP) || 0), xp: Number(user.XP) || 0,
     skills: Object.fromEntries(Object.entries(SKILLS).map(([k, s]) => [k, { label: s.label, ...levelInfo(user[s.xp], setting(store, s.step)) }])),
     resources: Object.entries(RESOURCES).map(([key, label]) => ({ key, label, value: Number(user[key]) || 0 })),
-    cards: store.getAll('Pulls').filter((p) => refId(p.User) === user.id).length
+    cards: store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id).length
   };
 }
 
@@ -98,7 +98,7 @@ function handle({ store, body }) {
   if (action === 'login') return ok({ ...view(store, user), token: issueToken(store, user) });
   if (action === 'reset') { user = resetUser(store, user); return ok({ ...view(store, user), reset: true }); }
   if (action === 'cards') {
-    const owned = new Set(store.getAll('Pulls').filter((p) => refId(p.User) === user.id).map((p) => refId(p.Card)));
+    const owned = new Set(store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id).map((p) => refId(p.Card)));
     const cards = store.getAll('Cards').filter((c) => c.Active && !c.IsSecret && !c.IsPromo && !owned.has(c.id));
     cards.forEach((c) => store.create('Pulls', { User: user.id, Card: c.id, SerialNumber: 0, Finish: 'normal', Quality: 'good', ObtainedAt: now(), BatchId: `test-account-${Date.now()}` }));
     return ok({ ...view(store, user), given: cards.length });

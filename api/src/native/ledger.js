@@ -54,7 +54,11 @@ export function log(store, ctx, before, after) {
   if (t - lastPurge > 3600) {
     lastPurge = t;
     const limit = t - KEEP_DAYS * 86400;
-    store.getAll('EconomyLog').filter((r) => (Number(r.At) || 0) < limit).forEach((r) => store.delete('EconomyLog', r.id));
+    // 2026-12-08 : lecture sans copie (150 000 lignes) et une seule
+    // transaction SQLite pour toutes les suppressions (une validation par
+    // ligne gelait l'API plusieurs secondes, une fois par heure).
+    const old = store.peekAll('EconomyLog').filter((r) => (Number(r.At) || 0) < limit).map((r) => r.id);
+    if (old.length) store.transaction(() => old.forEach((id) => store.delete('EconomyLog', id)));
   }
 }
 

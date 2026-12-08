@@ -82,7 +82,7 @@ export function skyAdd(user, key) {
 }
 // Cartes emeraude (coffre-fort perso) : 1 point d'etoile chacune.
 function emeraldPoints(store, user) {
-  return store.getAll('Pulls').filter((p) => p.Finish === 'emerald' && refId(p.User) === user.id).length;
+  return store.peekBy('Pulls', 'User', user.id).filter((p) => p.Finish === 'emerald').length;
 }
 // Voisines d'une etoile (liens dans les deux sens).
 const neighbors = (key) => SKY_NODES.filter((n) => (n.links || []).includes(key) || (BY_KEY.get(key).links || []).includes(n.key)).map((n) => n.key);

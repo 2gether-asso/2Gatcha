@@ -101,7 +101,7 @@ export function afterWorkflow({ store, path, request, response }) {
       for (const f of finishes) { roll -= f.DropWeight || 0; if (roll <= 0) { key = f.Key; break; } }
       const order = (c) => (c.rarity && c.rarity.sortOrder != null ? c.rarity.sortOrder : 0);
       const card = [...json.cards].sort((a, b) => order(b) - order(a))[0];
-      const pull = store.getAll('Pulls').find((p) => p.BatchId === json.batchId && refId(p.Card) === card.cardId && p.SerialNumber === card.serialNumber);
+      const pull = store.rowsBy('Pulls', 'BatchId', json.batchId).find((p) => p.BatchId === json.batchId && refId(p.Card) === card.cardId && p.SerialNumber === card.serialNumber);
       if (pull) { store.update('Pulls', pull.id, { Finish: key }); card.finish = key; card.boosted = true; guaranteed = true; }
     }
   }

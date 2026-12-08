@@ -108,7 +108,7 @@ function handleEconomy({ store, body }) {
   if (!isAdmin(body.discordId)) return fail('forbidden', 403);
   const t = now();
   const users = store.getAll('Users');
-  const pulls = store.getAll('Pulls');
+  const pulls = store.peekAll('Pulls'); // lecture seule
   const cards = new Map(store.getAll('Cards').map((c) => [c.id, c]));
   const rarities = new Map(store.getAll('Rarities').map((r) => [r.id, r]));
   const fm = new Map((store.tables.has('Finishes') ? store.getAll('Finishes') : []).map((f) => [f.Key, Number(f.DisenchantMultiplier) || 1]));

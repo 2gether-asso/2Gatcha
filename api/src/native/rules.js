@@ -112,7 +112,7 @@ export function generateMarket(store, week = weekKey(), tag = week) {
   offers.filter((o) => o.Auto && o.Active).forEach((o) => store.update('BlackMarketOffers', o.id, { Active: false }));
   const rarities = new Map(store.getAll('Rarities').map((r) => [r.id, r]));
   const owners = new Map();
-  store.getAll('Pulls').forEach((p) => { const c = refId(p.Card); if (!owners.has(c)) owners.set(c, new Set()); owners.get(c).add(refId(p.User)); });
+  store.peekAll('Pulls').forEach((p) => { const c = refId(p.Card); if (!owners.has(c)) owners.set(c, new Set()); owners.get(c).add(refId(p.User)); });
   const WEIGHT = { rare: 3, epique: 3, legendaire: 2, mythique: 1 };
   let pool = store.getAll('Cards').filter((c) => c.Active !== false && !c.IsPromo && WEIGHT[rarities.get(refId(c.Rarity))?.Key])
     .map((c) => ({ c, w: WEIGHT[rarities.get(refId(c.Rarity)).Key] / (1 + (owners.get(c.id)?.size || 0)) }));
@@ -147,7 +147,7 @@ export function restockMarket(store, week = weekKey()) {
   const live = mine.filter((o) => o.Active !== false && !(o.ExpiresAt && t > o.ExpiresAt));
   if (live.length) {
     const counts = new Map(live.map((o) => [o.id, 0]));
-    store.getAll('Pulls').forEach((p) => { const m = /^market-(\d+)-/.exec(p.BatchId || ''); if (m && counts.has(Number(m[1]))) counts.set(Number(m[1]), counts.get(Number(m[1])) + 1); });
+    store.peekAll('Pulls').forEach((p) => { const m = /^market-(\d+)-/.exec(p.BatchId || ''); if (m && counts.has(Number(m[1]))) counts.set(Number(m[1]), counts.get(Number(m[1])) + 1); });
     if (live.some((o) => !Number(o.MaxPurchases) || counts.get(o.id) < Number(o.MaxPurchases))) return 0;
   }
   const n = new Set(mine.map((o) => o.Week)).size + 1;

@@ -175,7 +175,7 @@ function boostFinishes(store, ev, json) {
   const finishes = store.tables.has('Finishes') ? store.getAll('Finishes').filter((f) => f.Key !== 'normal' && (f.DropWeight || 0) > 0) : [];
   const total = finishes.reduce((s, f) => s + (f.DropWeight || 0), 0);
   if (!total) return;
-  const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId);
+  const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId);
   let upgraded = 0;
   for (const card of json.cards) {
     if ((card.finish || 'normal') !== 'normal' || Math.random() >= extra) continue;

@@ -86,6 +86,7 @@
         "docId": "={{ $('Set Config').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": { "gristApi": { "id": "Yoc8FS9lCXpWBRrk", "name": "Grist account" } }

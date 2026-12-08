@@ -56,7 +56,7 @@ function handle({ store, body, query }) {
     const cardId = setting(store, 'StoryCardId');
     const card = cardId ? store.get('Cards', cardId) : null;
     if (card) {
-      const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === card.id).map((p) => p.SerialNumber));
+      const used = new Set(store.rowsBy('Pulls', 'Card', card.id).filter((p) => refId(p.Card) === card.id).map((p) => p.SerialNumber));
       let serial = 1; while (used.has(serial)) serial++;
       store.create('Pulls', { User: user.id, Card: card.id, ObtainedAt: now(), BatchId: `story-${user.id}`, SerialNumber: serial, Finish: 'normal', Quality: 'mint' });
       finale = { card: { cardId: card.id, name: card.Name, serialNumber: serial } };

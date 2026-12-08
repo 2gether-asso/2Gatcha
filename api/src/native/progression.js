@@ -76,7 +76,7 @@ function masteryFor(cards, pulls) {
 function masteryLevel(store, userId, extensionId) {
   const x = extensionsWithCards(store).find((e) => e.ext.id === Number(extensionId));
   if (!x) return 1;
-  return masteryFor(x.cards, store.getAll('Pulls').filter((p) => refId(p.User) === userId)).level;
+  return masteryFor(x.cards, store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId)).level;
 }
 
 export function masteryFinishBonus(store, userId, extensionId) {
@@ -84,7 +84,7 @@ export function masteryFinishBonus(store, userId, extensionId) {
 }
 
 function masteryState(store, user) {
-  const pulls = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+  const pulls = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
   const mine = claims(store, user.id);
   const layerRewards = setting(store, 'MasteryLayerRewards');
   const perLevel = setting(store, 'MasteryLevelDust');
@@ -219,7 +219,7 @@ export function constellations(store) {
 }
 
 function constellationState(store, user) {
-  const owned = new Set(store.getAll('Pulls').filter((p) => refId(p.User) === user.id).map((p) => refId(p.Card)));
+  const owned = new Set(store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id).map((p) => refId(p.Card)));
   const mine = claims(store, user.id);
   const stars = constellations(store).map((s) => {
     const cards = s.cardIds.map((id) => store.get('Cards', id)).filter(Boolean).map((c) => ({ ...cardSummary(store, c), owned: owned.has(c.id) }));
@@ -307,7 +307,7 @@ const TIER_FAMILIES = [
 export const counts = (user) => parse(user && user.ActivityCounts, {});
 
 function familyValues(store, user) {
-  const pulls = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+  const pulls = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
   const cards = new Map(store.getAll('Cards').map((c) => [c.id, c]));
   const rarities = new Map(store.getAll('Rarities').map((r) => [r.id, r]));
   const distinct = new Set(pulls.map((p) => refId(p.Card)));

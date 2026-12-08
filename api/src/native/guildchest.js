@@ -122,7 +122,7 @@ function handle({ store, body }) {
     const left = setting(store, 'GuildChestDepositsPerDay') - t.deposits;
     if (left <= 0) return fail('deposit_limit', 400, view(store, user));
     if (ids.length > left) return fail('deposit_limit', 400, { ...view(store, user), max: left });
-    const mine = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+    const mine = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
     const byId = new Map(mine.map((p) => [p.id, p]));
     const pulls = ids.map((id) => byId.get(id));
     if (pulls.some((p) => !p)) return fail('card_not_owned', 400, view(store, user));

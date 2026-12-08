@@ -172,6 +172,7 @@
         "docId": "={{ $('Set Config').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {
@@ -497,6 +498,7 @@
         "docId": "={{ $('Set Config').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {
@@ -667,6 +669,7 @@
         "docId": "={{ $('Find Trade To Respond').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {

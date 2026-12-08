@@ -38,7 +38,7 @@ function applyDust(store, userId, json, base, parts) {
 function upgradeCards(store, json, finishChance, qualityChance) {
   const finishes = store.tables.has('Finishes') ? store.getAll('Finishes').filter((f) => f.Key !== 'normal' && (f.DropWeight || 0) > 0) : [];
   const total = finishes.reduce((s, f) => s + (f.DropWeight || 0), 0);
-  const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId);
+  const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId);
   let f = 0, q = 0;
   for (const card of json.cards) {
     const pull = pulls.find((p) => refId(p.Card) === card.cardId && p.SerialNumber === card.serialNumber);

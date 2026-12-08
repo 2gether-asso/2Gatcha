@@ -105,7 +105,10 @@ class NodeOutput {
     if (this.jsonText != null && index === 0) {
       // Copie privee a chaque demande (2026-11-07 : copie des objets deja
       // parses du Store au lieu d'un JSON.parse de toute la table).
-      const rows = copyRows(this.jsonText);
+      // readOnly (2026-12-08) : noeud de table marque "readOnly": true, dont
+      // le code lecteur a ete verifie (aucune ecriture dans les lignes) : les
+      // lignes gelees du cache, sans copie (Pulls entier : ~20 ms en moins).
+      const rows = this.jsonText.readOnly ? this.jsonText.list : copyRows(this.jsonText);
       return rows.length ? rows.map((json) => ({ json })) : [{ json: {} }];
     }
     let out = this.outputs[index];
@@ -337,7 +340,7 @@ class Execution {
           jsonText.keepBranch = true;
           break;
         }
-        if (items.length === 1) { jsonText = this.store.tableSnapshot(table); break; }
+        if (items.length === 1) { jsonText = this.store.tableSnapshot(table); if (p.readOnly === true) jsonText = { ...jsonText, readOnly: true }; break; }
         for (const row of this.store.getAll(table)) out.push({ json: row });
         continue;
       }

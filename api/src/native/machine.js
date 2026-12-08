@@ -83,7 +83,7 @@ function sacrificable(store, userId, { minRank = null } = {}) {
   const QUALITY = ['damaged', 'worn', 'good', 'mint'];
   const rank = new Map(store.getAll('Rarities').map((r) => [r.id, Number(r.SortOrder) || 0]));
   const cards = new Map(store.getAll('Cards').map((c) => [c.id, c]));
-  const mine = store.getAll('Pulls').filter((p) => refId(p.User) === userId);
+  const mine = store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId);
   const byCard = new Map();
   mine.forEach((p) => { const k = refId(p.Card); if (!byCard.has(k)) byCard.set(k, []); byCard.get(k).push(p); });
   const out = [];

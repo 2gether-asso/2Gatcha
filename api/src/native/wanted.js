@@ -37,7 +37,7 @@ export function wantedCard(store, week = weekKey()) {
 
 // Exemplaire donnable : un doublon (jamais le dernier), le moins precieux.
 function donatable(store, userId, cardId) {
-  const mine = store.getAll('Pulls').filter((p) => refId(p.User) === userId && refId(p.Card) === cardId);
+  const mine = store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId && refId(p.Card) === cardId);
   if (mine.length < 2) return null;
   return mine.filter((p) => p.SerialNumber !== 1 && !p.Insured && !p.Starred && !p.InVault && !p.Edition && !p.ForgedInFire && (p.Finish || 'normal') === 'normal')
     .sort((a, b) => QUALITY.indexOf(a.Quality || 'damaged') - QUALITY.indexOf(b.Quality || 'damaged') || (b.SerialNumber || 0) - (a.SerialNumber || 0))[0] || null;
@@ -48,7 +48,7 @@ function stateOf(store, user) {
   const card = wantedCard(store, week);
   const st = state(store, week);
   const users = new Map(store.getAll('Users').map((u) => [u.id, u]));
-  const copies = card ? store.getAll('Pulls').filter((p) => refId(p.User) === user.id && refId(p.Card) === card.id).length : 0;
+  const copies = card ? store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id && refId(p.Card) === card.id).length : 0;
   return {
     enabled: !!setting(store, 'WantedEnabled'), week, card: card ? cardSummary(store, card) : null,
     slots: setting(store, 'WantedSlots'), reward: setting(store, 'WantedRewardDust'),

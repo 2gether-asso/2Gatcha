@@ -247,7 +247,10 @@ await test('chimere : deux doublons differents fusionnes, galerie', () => {
 });
 
 await test('metiers echanges : deux compagnons, une fois par jour', () => {
-  store.update('Users', me.id, { PetsAdopted: JSON.stringify({ milo: 1, moka: 1 }), ChaosJobDay: '' });
+  // Le test mercenaire (plus haut) laisse un compagnon en mission de 12 h :
+  // tout le monde rentre, sinon job-claim refuse (pet_on_mission).
+  const comp = JSON.parse(get(me).Companions || '{}');
+  store.update('Users', me.id, { PetsAdopted: JSON.stringify({ milo: 1, moka: 1 }), ChaosJobDay: '', Companions: JSON.stringify({ ...comp, mission: {} }) });
   const r = call({ userId: me.id, action: 'job-claim' });
   assert.ok(r.items.length >= 2, JSON.stringify(r).slice(0, 200));
   assert.equal(call({ userId: me.id, action: 'job-claim' }).error, 'already_done');

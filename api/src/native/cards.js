@@ -87,7 +87,7 @@ function handleHistory({ store, query }) {
   const name = (id) => (id ? users.get(Number(id)) || '?' : null);
   const rows = store.tables.has('PullHistory') ? store.getAll('PullHistory').filter((r) => refId(r.Card) === cardId && Number(r.Serial) === serial).sort((a, b) => a.At - b.At || a.id - b.id) : [];
   const events = rows.map((r) => ({ at: r.At, kind: r.Kind, user: name(refId(r.User)), other: name(refId(r.Other)), source: r.Source || null, detail: parseJson(r.Detail, null) }));
-  const pull = store.getAll('Pulls').find((p) => refId(p.Card) === cardId && Number(p.SerialNumber) === serial);
+  const pull = store.rowsBy('Pulls', 'Card', cardId).find((p) => refId(p.Card) === cardId && Number(p.SerialNumber) === serial);
   // Exemplaire anterieur au journal : origine retrouvee via le lot de tirage.
   if (pull && !rows.some((r) => r.Kind === 'created')) {
     const o = originOf(pull);
@@ -113,7 +113,7 @@ function handlePrice({ store, query }) {
     card: cardSummary(store, card), sales: sales.slice(-40),
     stats: { last: sales.length ? sales[sales.length - 1].price : null, avg30: avg(recent), avgAll: avg(sales), count: sales.length, min: sales.length ? Math.min(...sales.map((s) => s.price)) : null, max: sales.length ? Math.max(...sales.map((s) => s.price)) : null },
     reference: { disenchant: Number(rarity.DisenchantValue) || 0, craft: Number(rarity.CraftCost) || 0 },
-    copies: store.getAll('Pulls').filter((p) => refId(p.Card) === cardId).length
+    copies: store.rowsBy('Pulls', 'Card', cardId).filter((p) => refId(p.Card) === cardId).length
   });
 }
 
@@ -162,7 +162,7 @@ export function afterWorkflow({ store, path, request, response }) {
     const epic = rar.find((r) => r.Key === 'epique');
     const min = epic ? Number(epic.SortOrder) || 0 : 3;
     const rank = new Map(rar.map((r) => [r.id, Number(r.SortOrder) || 0]));
-    const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
+    const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
     let changed = 0;
     json.cards = json.cards.map((c) => {
       const pull = pulls.find((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
@@ -201,7 +201,7 @@ function handleShare({ store, body }) {
   const cardId = Number(body.cardId);
   const card = cardId ? store.get('Cards', cardId) : null;
   if (!card) return fail('unknown_card', 404);
-  if (!store.getAll('Pulls').some((p) => refId(p.User) === user.id && refId(p.Card) === cardId)) return fail('card_not_owned', 403);
+  if (!store.rowsBy('Pulls', 'User', user.id).some((p) => refId(p.User) === user.id && refId(p.Card) === cardId)) return fail('card_not_owned', 403);
   const cooldown = setting(store, 'ShareCardCooldown');
   const wait = (Number(user.LastShareAt) || 0) + cooldown - now();
   if (wait > 0) return fail('share_cooldown', 429, { wait });

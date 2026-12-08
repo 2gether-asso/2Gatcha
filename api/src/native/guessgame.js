@@ -117,7 +117,7 @@ function handle({ store, body }) {
     reward.dust = correct ? Math.round(base * MULT[s.tries.length - 1]) : Math.round(base * CONSOLATION);
     s.dust = reward.dust;
     // Bon de craft : carte trouvee qu'on ne possede pas.
-    const owns = store.getAll('Pulls').some((p) => refId(p.User) === user.id && refId(p.Card) === r.answer.id);
+    const owns = store.rowsBy('Pulls', 'User', user.id).some((p) => refId(p.User) === user.id && refId(p.Card) === r.answer.id);
     if (correct && !owns && setting(store, 'GuessCouponPct') > 0) {
       const coupons = couponsOf(user);
       coupons[r.answer.id] = now() + setting(store, 'GuessCouponDays') * 86400;

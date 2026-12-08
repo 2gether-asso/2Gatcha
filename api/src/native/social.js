@@ -52,7 +52,7 @@ function handleCardInfo({ store, query }) {
   if (!card) return fail('card_not_found', 404);
   const me = Number(query.userId) || 0;
   const users = usersById(store);
-  const pulls = store.getAll('Pulls').filter((p) => refId(p.Card) === card.id);
+  const pulls = store.rowsBy('Pulls', 'Card', card.id).filter((p) => refId(p.Card) === card.id);
   const counts = new Map();
   pulls.forEach((p) => counts.set(refId(p.User), (counts.get(refId(p.User)) || 0) + 1));
   const owners = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
@@ -108,7 +108,7 @@ function profileExtras(store, user) {
   const modeAchievements = all.filter((h) => h.mode).map(({ key, label, icon, desc, mode, unlocked }) => ({ key, label, icon, desc, mode, unlocked }));
   const themes = themesState(store, user.id).themes.filter((t) => t.claimed).map(({ key, label, icon, title }) => ({ key, label, icon, title }));
   const unique = uniqueRarity(store);
-  const uniqueCount = unique ? new Set(store.getAll('Pulls').filter((p) => refId(p.User) === user.id && refId(store.get('Cards', refId(p.Card))?.Rarity) === unique.id).map((p) => refId(p.Card))).size : 0;
+  const uniqueCount = unique ? new Set(store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id && refId(store.get('Cards', refId(p.Card))?.Rarity) === unique.id).map((p) => refId(p.Card))).size : 0;
   let records = {};
   try { records = JSON.parse(user.FishingRecords || '{}') || {}; } catch (e) { records = {}; }
   const fishCaught = Object.values(records).reduce((s, r) => s + (r.count || 0), 0);

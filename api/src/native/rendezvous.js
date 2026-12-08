@@ -72,7 +72,7 @@ function marketOffers(store, user) {
   const cards = store.getAll('Cards').filter((c) => c.Active && !c.IsPromo);
   // Possession au debut de la journee : la selection ne bouge pas apres un achat.
   const dayStart = parisEpoch(day, 0);
-  const mine = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+  const mine = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
   const owned = new Set(mine.filter((p) => (Number(p.ObtainedAt) || 0) < dayStart).map((p) => refId(p.Card)));
   const ownedNow = new Set(mine.map((p) => refId(p.Card)));
   const rand = rng(`sunday:${day}:${user.id}`);
@@ -120,7 +120,7 @@ function handleSunday({ store, body }) {
   if (!offer) return fail('not_offered');
   if (mine.includes(offer.card.id)) return fail('already_bought', 400, view());
   if ((Number(user.StardustCount) || 0) < offer.price) return fail('not_enough_dust', 400, view());
-  const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === offer.card.id).map((p) => p.SerialNumber));
+  const used = new Set(store.rowsBy('Pulls', 'Card', offer.card.id).filter((p) => refId(p.Card) === offer.card.id).map((p) => p.SerialNumber));
   let serial = 1; while (used.has(serial)) serial++;
   store.create('Pulls', { User: user.id, Card: offer.card.id, SerialNumber: serial, Finish: 'normal', Quality: 'good', ObtainedAt: now(), BatchId: `sunday-${day}-${user.id}` });
   mine.push(offer.card.id);

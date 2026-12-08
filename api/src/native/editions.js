@@ -83,7 +83,7 @@ export function afterWorkflow({ store, path, request, response }) {
     const ed = activeEdition(store);
     if (!ed || !(ed.chance > 0)) return;
     const userId = Number(body.userId);
-    const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
+    const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
     let n = 0;
     for (const c of json.cards) {
       if (Math.random() >= ed.chance) continue;
@@ -103,7 +103,7 @@ export function afterWorkflow({ store, path, request, response }) {
   // Fusion / restauration : le nouvel exemplaire garde l'edition choisie (market.js).
   if ((path === 'foil-upgrade' || path === 'card-quality-repair') && request._editionCarry) {
     const userId = Number(body.userId);
-    const fresh = store.getAll('Pulls')
+    const fresh = store.rowsBy('Pulls', 'User', userId)
       .filter((p) => refId(p.User) === userId && refId(p.Card) === Number(json.cardId) && !p.Edition && (json.serialNumber == null || p.SerialNumber === json.serialNumber))
       .sort((a, b) => b.id - a.id)[0];
     if (fresh) { store.update('Pulls', fresh.id, { Edition: request._editionCarry }); json.edition = request._editionCarry; }

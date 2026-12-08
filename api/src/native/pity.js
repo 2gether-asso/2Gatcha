@@ -40,7 +40,7 @@ function pityRarities(store) {
 
 // Cartes possedees par le joueur hors de ce booster.
 function ownedBefore(store, userId, batchId) {
-  return new Set(store.getAll('Pulls').filter((p) => refId(p.User) === userId && p.BatchId !== batchId).map((p) => refId(p.Card)));
+  return new Set(store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId && p.BatchId !== batchId).map((p) => refId(p.Card)));
 }
 const preferMissing = (pool, owned) => { const miss = pool.filter((c) => !owned.has(c.id)); return miss.length ? miss : pool; };
 
@@ -130,7 +130,7 @@ export function afterWorkflow({ store, path, request, response }) {
   if (!user) return;
   const extId0 = Number((json.booster && json.booster.extensionId) || body.extensionId);
   const owned = ownedBefore(store, userId, json.batchId);
-  const pullsOf = () => store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
+  const pullsOf = () => store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
   const cfg = configRow(store);
   const topId = Number(cfg.PityThreshold) > 0 ? refId(cfg.TopRarity) : null;
   const topValue = syncTopPity(store, request, json, userId, topId);
@@ -206,7 +206,7 @@ export function afterWorkflow({ store, path, request, response }) {
     const pool = store.getAll('Cards').filter((c) => c.Active && !c.IsPromo && refId(c.Extension) === extId && refId(c.Rarity) === r.id);
     if (!pool.length) continue;
     // La plus petite carte du booster (hors carte bonus) devient la garantie.
-    const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
+    const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
     const target = [...json.cards].filter((c) => !c.isBonusCard).sort((a, b) => sortOf(a) - sortOf(b))
       .find((c) => pulls.some((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber));
     if (!target) continue;

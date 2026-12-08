@@ -124,7 +124,10 @@ await test('forge interdite : echec = fissure, reussite = edition Interdite au d
   call('POST', 'admin-settings', { discordId: '785223211730075709', action: 'set', values: { ForbiddenForgeChance: [1, 1, 1, 1, 1] } });
   const p = store.getAll('Pulls').find((x) => x.User === u1.id && !x.Edition && !x.InVault);
   const t1 = MINERALS.filter((m) => m.tier === 1).reduce((s, m) => s + minerals(u1.id)[m.key], 0);
-  r = fb({ action: 'forge', pullId: p.id, tier: 1 });
+  // La chance est plafonnee a 95 % (stones.js) : tirage fixe pour un test stable.
+  const rnd = Math.random;
+  Math.random = () => 0;
+  try { r = fb({ action: 'forge', pullId: p.id, tier: 1 }); } finally { Math.random = rnd; }
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(r.json.result.success, true);
   assert.equal(store.get('Pulls', p.id).Edition, 'forbidden');

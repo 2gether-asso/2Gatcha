@@ -24,7 +24,7 @@ function compute(store) {
   const mythic = rarities.find((r) => r.Key === 'mythique');
   const min = mythic ? Number(mythic.SortOrder) || 0 : Infinity;
   const rank = new Map(rarities.map((r) => [r.id, Number(r.SortOrder) || 0]));
-  const pulls = store.getAll('Pulls').filter((p) => p.ObtainedAt).sort((a, b) => (a.ObtainedAt || 0) - (b.ObtainedAt || 0) || a.id - b.id);
+  const pulls = store.peekAll('Pulls').filter((p) => p.ObtainedAt).sort((a, b) => (a.ObtainedAt || 0) - (b.ObtainedAt || 0) || a.id - b.id);
   const firsts = new Map();
   const entry = (key, p, extra) => {
     if (firsts.has(key)) return;

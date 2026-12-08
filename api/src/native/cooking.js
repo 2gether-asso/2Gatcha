@@ -845,7 +845,7 @@ export function afterWorkflow({ store, path, request, response }) {
       .sort((a, b) => ((b.rarity && b.rarity.sortOrder) || 0) - ((a.rarity && a.rarity.sortOrder) || 0));
     const c = cand[0];
     if (!c) return;
-    const pull = store.getAll('Pulls').find((p) => p.BatchId === json.batchId && refId(p.User) === user.id && refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
+    const pull = store.rowsBy('Pulls', 'BatchId', json.batchId).find((p) => p.BatchId === json.batchId && refId(p.User) === user.id && refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
     if (!pull) return;
     const to = ORDER[ORDER.indexOf(c.finish || 'normal') + 1];
     store.update('Pulls', pull.id, { Finish: to });

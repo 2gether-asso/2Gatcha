@@ -218,7 +218,7 @@ function drawCard(store, userId, batchId, { tilt = 1, finishK = 1, preferNew = f
   const finish = finishes.length && Math.random() < Math.min(0.9, setting(store, 'ChestSpecialFinishChance') * finishK) ? weighted(finishes, (f) => f.DropWeight).Key : 'normal';
   const qualities = store.tables.has('Qualities') ? store.getAll('Qualities').filter((q) => (q.DropWeight || 0) > 0) : [];
   const quality = qualities.length ? weighted(qualities, (q) => q.DropWeight).Key : 'good';
-  const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === card.id).map((p) => p.SerialNumber));
+  const used = new Set(store.rowsBy('Pulls', 'Card', card.id).filter((p) => refId(p.Card) === card.id).map((p) => p.SerialNumber));
   let serialNumber = 1;
   while (used.has(serialNumber)) serialNumber++;
   const t = now();

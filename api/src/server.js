@@ -323,6 +323,9 @@ async function handleBatch(req, res, url) {
     const body = c && c.body && typeof c.body === 'object' ? c.body : {};
     if (!route && !isNative) { results.push({ status: 404, json: { error: 'not_found' } }); continue; }
     if (method !== 'GET' && !READ_ACTIONS.has(body.action)) { results.push({ status: 400, json: { error: 'read_only' } }); continue; }
+    // Image (binaire, servie en direct par serveImage) : en lot, l'ancien
+    // workflow Grist partait sur le reseau en tenant le verrou (2026-12-08).
+    if (hookPath === 'image') { results.push({ status: 400, json: { error: 'not_batchable' } }); continue; }
     const query = c.query && typeof c.query === 'object' ? Object.fromEntries(Object.entries(c.query).map(([k, v]) => [k, String(v)])) : {};
     const denied = native.gate({ token, body, query, rate: false });
     if (denied) { results.push({ status: denied.status, json: denied.json }); continue; }

@@ -104,7 +104,7 @@ function pullStatsOf(store, user) {
   const cards = new Map(store.getAll('Cards').map((c) => [c.id, refId(c.Rarity)]));
   const st = { cards: 0, packs: 0, rarity: {}, finish: {}, since: now(), rebuilt: true };
   const batches = new Set();
-  for (const p of store.getAll('Pulls')) {
+  for (const p of store.peekBy('Pulls', 'User', user.id)) {
     if (refId(p.User) !== user.id || !isBoosterBatch(p.BatchId)) continue;
     batches.add(p.BatchId);
     st.cards++;
@@ -130,7 +130,7 @@ function handleMyStats({ store, query }) {
   const ledger = parse(user.DustLedger, { earned: {}, spent: {} });
   const maps = valueMaps(store);
   const monthStart = Math.floor(Date.parse(parisDay(0).slice(0, 8) + '01T00:00:00Z') / 1000);
-  const best = store.getAll('Pulls').filter((p) => refId(p.User) === user.id && (Number(p.ObtainedAt) || 0) >= monthStart)
+  const best = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id && (Number(p.ObtainedAt) || 0) >= monthStart)
     .map((p) => ({ p, v: pullValue(maps, p) })).sort((a, b) => b.v - a.v).slice(0, 6)
     .map(({ p, v }) => ({ ...cardSummary(store, store.get('Cards', refId(p.Card)) || { id: refId(p.Card) }), serialNumber: p.SerialNumber || null, finish: p.Finish || 'normal', quality: p.Quality || 'damaged', starred: !!p.Starred, value: Math.round(v), obtainedAt: p.ObtainedAt || null }));
   const values = collectionValues(store);

@@ -246,7 +246,7 @@ function matches(store, c, p) {
 function contractState(store, user) {
   const week = weekKey();
   const done = new Set(store.getAll('ContractClaims').filter((r) => refId(r.User) === user.id && r.Week === week).map((r) => r.Key));
-  const pulls = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+  const pulls = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
   const copies = new Map();
   pulls.forEach((p) => copies.set(refId(p.Card), (copies.get(refId(p.Card)) || 0) + 1));
   const contracts = weekContracts(store, week).map((c) => {

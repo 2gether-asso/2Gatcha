@@ -47,6 +47,7 @@
         "docId": "={{ $json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {

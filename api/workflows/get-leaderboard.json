@@ -85,6 +85,7 @@
         "docId": "={{ $('Set Config').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {

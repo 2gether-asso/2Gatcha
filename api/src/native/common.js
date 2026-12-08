@@ -10,11 +10,16 @@ export const refId = (v) => (Array.isArray(v) ? v[1] : v);
 export const now = () => Math.floor(Date.now() / 1000);
 
 // Date du jour a Paris (AAAA-MM-JJ), comme LastWheelSpinDate / GuessDate.
+// Formateurs crees une seule fois (2026-12-08) : en construire un a chaque
+// appel coutait plus que le calcul lui-meme (appele des centaines de fois
+// par lot de lectures).
+const PARIS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
+const PARIS_HOUR = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false });
 export function parisDay(offsetDays = 0, at = Date.now()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(at + offsetDays * 86400000));
+  return PARIS_DAY.format(new Date(at + offsetDays * 86400000));
 }
 export function parisHour(at = Date.now()) {
-  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }).format(new Date(at)));
+  return Number(PARIS_HOUR.format(new Date(at)));
 }
 
 export function levelForXp(xp) {
@@ -77,7 +82,7 @@ export function ensureSchema(store, spec) {
 // Plus petit numero de serie libre d'une carte (2026-10-18 : avant, recopie
 // dans 7 modules qui creent des exemplaires).
 export function nextSerial(store, cardId) {
-  const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === cardId).map((p) => p.SerialNumber));
+  const used = new Set(store.rowsBy('Pulls', 'Card', cardId).filter((p) => refId(p.Card) === cardId).map((p) => p.SerialNumber));
   let n = 1;
   while (used.has(n)) n++;
   return n;

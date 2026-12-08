@@ -102,7 +102,7 @@ function wishboxOnOpen(store, user, json) {
   // La carte la moins rare du booster devient la carte souhaitee.
   const sortOf = (c) => (c.rarity && c.rarity.sortOrder != null ? n(c.rarity.sortOrder) : 0);
   const target = [...json.cards].sort((a, b) => sortOf(a) - sortOf(b))[0];
-  const pull = target && store.getAll('Pulls').find((p) => p.BatchId === json.batchId && refId(p.User) === user.id && refId(p.Card) === target.cardId && p.SerialNumber === target.serialNumber);
+  const pull = target && store.rowsBy('Pulls', 'BatchId', json.batchId).find((p) => p.BatchId === json.batchId && refId(p.User) === user.id && refId(p.Card) === target.cardId && p.SerialNumber === target.serialNumber);
   if (!pull) return;
   swapPull(store, user.id, pull, card, target);
   target.wishbox = true;
@@ -158,7 +158,7 @@ let stockCache = { at: 0, store: null, map: null, avg: 1 };
 function copiesMap(store) {
   if (stockCache.store === store && Date.now() - stockCache.at < 60000) return stockCache;
   const map = new Map();
-  store.getAll('Pulls').forEach((p) => map.set(refId(p.Card), (map.get(refId(p.Card)) || 0) + 1));
+  store.peekAll('Pulls').forEach((p) => map.set(refId(p.Card), (map.get(refId(p.Card)) || 0) + 1));
   const cards = playable(store);
   const avg = cards.length ? cards.reduce((s, c) => s + (map.get(c.id) || 0), 0) / cards.length : 1;
   stockCache = { at: Date.now(), store, map, avg: Math.max(1, avg) };
@@ -279,7 +279,7 @@ function bountyView(store, user) {
   const b = bountyState(store);
   const card = b.cardId && store.get('Cards', b.cardId);
   const winner = b.winner && store.get('Users', b.winner);
-  const mine = card ? store.getAll('Pulls').filter((p) => refId(p.User) === user.id && refId(p.Card) === card.id && !p.InVault && !p.Insured && !p.Starred)
+  const mine = card ? store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id && refId(p.Card) === card.id && !p.InVault && !p.Insured && !p.Starred)
     // Exemplaires precieux (edition, #001) en dernier : jamais proposes par defaut.
     .sort((a, b) => (!!a.Edition - !!b.Edition) || ((a.SerialNumber === 1) - (b.SerialNumber === 1)) || ((b.SerialNumber || 0) - (a.SerialNumber || 0)))
     .map((p) => ({ pullId: p.id, serialNumber: p.SerialNumber, finish: p.Finish || 'normal', quality: p.Quality || 'damaged', edition: p.Edition || null })) : [];
@@ -334,7 +334,7 @@ function purifyAll(store, user) {
 // ------------------------------------------------------------------ Hard : larcin
 const THEFT_TRIES = 3, ROBBED_MAX = 2, THEFT_CHANCE = 0.35;
 function stealable(store, victimId) {
-  const mine = store.getAll('Pulls').filter((p) => refId(p.User) === victimId);
+  const mine = store.rowsBy('Pulls', 'User', victimId).filter((p) => refId(p.User) === victimId);
   const count = new Map();
   mine.forEach((p) => count.set(refId(p.Card), (count.get(refId(p.Card)) || 0) + 1));
   return mine.filter((p) => count.get(refId(p.Card)) > 1 && p.SerialNumber !== 1 && !p.Insured && !p.InVault && !p.Starred && !p.Edition && !p.Unstable && !store.get('Cards', refId(p.Card))?.IsPromo);
@@ -380,7 +380,7 @@ function steal(store, user, body) {
 // ------------------------------------------------------------------ Chaos : carte instable, bugs
 function unstableState(store, user) {
   const session = sessionOf(store, 'chaos');
-  const pull = store.getAll('Pulls').find((p) => refId(p.User) === user.id && p.Unstable);
+  const pull = store.rowsBy('Pulls', 'User', user.id).find((p) => refId(p.User) === user.id && p.Unstable);
   const card = pull && store.get('Cards', refId(pull.Card));
   return { canClaim: ruleOn(store, 'chaos.unstable') && n(user.UnstableSession) !== session, card: card ? { ...cardSummary(store, card), pullId: pull.id, finish: pull.Finish || 'normal', serialNumber: pull.SerialNumber } : null };
 }
@@ -511,7 +511,7 @@ export function afterWorkflow({ store, path, request, response }) {
   if (path === 'open-pack' && !body.dryRun && Array.isArray(json.cards) && json.batchId) {
     store.update('Users', user.id, { LastBatch: json.batchId });
     if (ruleOn(store, 'cool.wishbox')) wishboxOnOpen(store, store.get('Users', user.id), json);
-    const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === user.id);
+    const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === user.id);
     const pullOf = (c) => pulls.find((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
     // Ration de survie (modex.js, Users.HardShieldUntil) : a l'abri des maledictions.
     if (ruleOn(store, 'hard.cursed') && !(n(user.HardShieldUntil) > now())) {
@@ -577,7 +577,7 @@ function status(store, user) {
   if (ruleOn(store, 'cool.freeRepair')) out.freeRepair = { available: user.FreeRepairDay !== today() };
   if (ruleOn(store, 'cool.secondChance')) {
     const batch = user.LastBatch;
-    const pulls = batch ? store.getAll('Pulls').filter((p) => p.BatchId === batch && refId(p.User) === user.id && now() - n(p.ObtainedAt) < 24 * 3600) : [];
+    const pulls = batch ? store.rowsBy('Pulls', 'BatchId', batch).filter((p) => p.BatchId === batch && refId(p.User) === user.id && now() - n(p.ObtainedAt) < 24 * 3600) : [];
     out.secondChance = { available: user.SecondChanceDay !== today(), cards: pulls.map((p) => { const c = store.get('Cards', refId(p.Card)); return c ? { ...cardSummary(store, c), pullId: p.id, serialNumber: p.SerialNumber, finish: p.Finish || 'normal', quality: p.Quality || 'damaged', edition: p.Edition || null } : null; }).filter(Boolean) };
   }
   if (ruleOn(store, 'chill.sharedGarden')) out.garden = gardenView(store, user);

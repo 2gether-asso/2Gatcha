@@ -85,6 +85,7 @@
         "docId": "={{ $('Set Config').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {
@@ -569,6 +570,7 @@
         "docId": "={{ $('Dispatch Action').first().json.docId }}",
         "tableId": "Pulls",
         "returnAll": true,
+        "readOnly": true,
         "additionalOptions": {}
       },
       "credentials": {

@@ -115,7 +115,7 @@ function handleUndo({ store, body }) {
   if (!r || refId(r.User) !== user.id || r.Undone || (Number(r.At) || 0) < limit) return fail('not_undoable');
   const dust = Number(r.Dust) || 0;
   if ((Number(user.StardustCount) || 0) < dust) return fail('not_enough_dust', 400, { dust });
-  const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === refId(r.Card)).map((p) => p.SerialNumber));
+  const used = new Set(store.rowsBy('Pulls', 'Card', refId(r.Card)).filter((p) => refId(p.Card) === refId(r.Card)).map((p) => p.SerialNumber));
   const serial = r.Serial && !used.has(r.Serial) ? r.Serial : nextSerial(store, refId(r.Card));
   store.create('Pulls', { User: user.id, Card: refId(r.Card), SerialNumber: serial, Finish: r.Finish || 'normal', Quality: r.Quality || 'damaged', ObtainedAt: now(), BatchId: `undo-${r.id}` });
   store.update('DecraftUndo', r.id, { Undone: true });
@@ -129,7 +129,7 @@ export function beforeWorkflow({ store, path, request }) {
   if (path === 'disenchant') {
     // Cool : on note ce qui va etre decrafte (le workflow supprime l'exemplaire).
     if (ruleOn(store, 'cool.decraftUndo')) {
-      const pulls = store.getAll('Pulls').filter((p) => refId(p.User) === Number(body.userId) && refId(p.Card) === Number(body.cardId));
+      const pulls = store.rowsBy('Pulls', 'User', Number(body.userId)).filter((p) => refId(p.User) === Number(body.userId) && refId(p.Card) === Number(body.cardId));
       const pull = body.pullId ? pulls.find((p) => p.id === Number(body.pullId)) : pulls.find((p) => (!body.finish || (p.Finish || 'normal') === body.finish) && (!body.quality || (p.Quality || 'damaged') === body.quality));
       if (pull) request._undo = { card: refId(pull.Card), finish: pull.Finish || 'normal', quality: pull.Quality || 'damaged', serial: pull.SerialNumber || null };
     }
@@ -184,7 +184,7 @@ function dailyVisit(store, user, json) {
     // Parapluie de la boutique, ou ration de survie (modex.js).
     if ((Number(user.UmbrellaUntil) || 0) > now() || (Number(user.HardShieldUntil) || 0) > now()) json.umbrella = true;
     else if (Math.random() < setting(store, 'HardWearChance')) {
-      const mine = store.getAll('Pulls').filter((p) => refId(p.User) === user.id);
+      const mine = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id);
       const byCard = new Map();
       mine.forEach((p) => byCard.set(refId(p.Card), (byCard.get(refId(p.Card)) || 0) + 1));
       const pool = mine.filter((p) => byCard.get(refId(p.Card)) > 1 && p.SerialNumber !== 1 && !p.Insured && !p.Starred && !p.InVault && !p.Edition && !p.Tempered && !keepsMint(store, refId(p.Card)) && QUALITY.indexOf(p.Quality || 'damaged') > 0);
@@ -207,7 +207,7 @@ function afterOpenPack(store, request, json) {
   let user = store.get('Users', userId);
   if (!user || !Array.isArray(json.cards)) return;
   const mode = modeKey(store);
-  const pulls = () => store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
+  const pulls = () => store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === userId);
   // Hard : un quart des finitions speciales retombent en normale ; les arc-en-ciel restantes sont forgees.
   if (ruleOn(store, 'hard.forge')) {
     let forged = 0;

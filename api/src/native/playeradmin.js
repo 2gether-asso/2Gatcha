@@ -50,7 +50,7 @@ function tabletsOf(user) {
 }
 function sheet(store, user) {
   const rar = new Map(store.getAll('Rarities').map((r) => [r.id, r]));
-  const pulls = store.getAll('Pulls').filter((p) => refId(p.User) === user.id).map((p) => {
+  const pulls = store.rowsBy('Pulls', 'User', user.id).filter((p) => refId(p.User) === user.id).map((p) => {
     const c = store.get('Cards', refId(p.Card));
     const r = c && rar.get(refId(c.Rarity));
     return {

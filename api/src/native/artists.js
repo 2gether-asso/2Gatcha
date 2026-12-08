@@ -87,7 +87,7 @@ function directory(store) {
 const raritySort = (store) => { const m = new Map(store.getAll('Rarities').map((r) => [r.id, Number(r.SortOrder) || 0])); return (c) => m.get(refId(c.Rarity)) || 0; };
 const ownedSet = (store, userId) => {
   const id = Number(userId);
-  return id ? new Set(store.getAll('Pulls').filter((p) => refId(p.User) === id).map((p) => refId(p.Card))) : null;
+  return id ? new Set(store.rowsBy('Pulls', 'User', id).filter((p) => refId(p.User) === id).map((p) => refId(p.Card))) : null;
 };
 
 function cover(store, a) {
@@ -129,7 +129,7 @@ function artistHandler({ store, query }) {
   // Exemplaires dans les collections et collectionneurs, carte par carte.
   const ids = new Set(a.cards.map((c) => c.id));
   const copies = new Map(), holders = new Set();
-  for (const p of store.getAll('Pulls')) {
+  for (const p of store.peekAll('Pulls')) {
     const cid = refId(p.Card), uid = refId(p.User);
     if (!ids.has(cid) || !uid) continue;
     copies.set(cid, (copies.get(cid) || 0) + 1);

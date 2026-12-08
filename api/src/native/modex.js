@@ -701,7 +701,7 @@ export function afterWorkflow({ store, path, request, response }) {
     const w = parseJson(user.HardWager, null);
     if (w && !w.paid && !w.busted && !(w.days || []).includes(today())) store.update('Users', user.id, { HardWager: JSON.stringify({ ...w, days: [...(w.days || []), today()] }) });
     trackBump(store, user.id, 'opened', packs);
-    const pulls = store.getAll('Pulls').filter((p) => p.BatchId === json.batchId && refId(p.User) === user.id);
+    const pulls = store.rowsBy('Pulls', 'BatchId', json.batchId).filter((p) => p.BatchId === json.batchId && refId(p.User) === user.id);
     const pullOf = (c) => pulls.find((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
     // Amulette de braise (permanente).
     const ac = amuletChance(user);

@@ -182,7 +182,7 @@ function handle({ store, body }) {
   // Un booster doit couter bien plus que ce que rapportent les doublons d'un booster.
   economy.verdict = economy.boostersToBuyOne == null ? 'ok' : economy.boostersToBuyOne < 3 ? 'generous' : economy.boostersToBuyOne < 6 ? 'watch' : 'ok';
   const me = store.getAll('Users').find((u) => String(u.DiscordId || '') === String(body.discordId));
-  const owned = me ? new Set(store.getAll('Pulls').filter((p) => refId(p.User) === me.id).map((p) => refId(p.Card))) : new Set();
+  const owned = me ? new Set(store.rowsBy('Pulls', 'User', me.id).filter((p) => refId(p.User) === me.id).map((p) => refId(p.Card))) : new Set();
   return ok({
     simulated: true, boosters: n, cards, shinyPacks, bonusCards, pityHits,
     distinctCards: byCard.size, poolSize: ctx.cards.length,

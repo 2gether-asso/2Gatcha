@@ -23,8 +23,9 @@ export const schema = {
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
+const SEASON_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' });
 export function seasonId(at = Date.now()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(at));
+  return SEASON_FMT.format(new Date(at));
 }
 function seasonLabel(id) {
   const [y, m] = id.split('-').map(Number);
@@ -175,7 +176,7 @@ function grant(store, user, reward) {
 }
 
 function giveCard(store, user, cardId, season) {
-  const used = new Set(store.getAll('Pulls').filter((p) => refId(p.Card) === cardId).map((p) => p.SerialNumber));
+  const used = new Set(store.rowsBy('Pulls', 'Card', cardId).filter((p) => refId(p.Card) === cardId).map((p) => p.SerialNumber));
   let serial = 1;
   while (used.has(serial)) serial++;
   store.create('Pulls', { User: user.id, Card: cardId, ObtainedAt: now(), BatchId: `season-${season}-${user.id}`, SerialNumber: serial, Finish: 'normal', Quality: 'mint' });

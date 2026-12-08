@@ -219,7 +219,12 @@ export class Store {
   }
 
   get(name, id) {
-    const raw = this.table(name).rows.get(Number(id));
+    const t = this.table(name);
+    id = Number(id);
+    // Table deja en cache d'objets (2026-12-08) : copie de l'objet de
+    // reference (comme getAll) au lieu de reparser le JSON de la ligne.
+    if (t.objs) { const o = t.objs.get(id); return o ? copyRow(o, t.objKeys) : null; }
+    const raw = t.rows.get(id);
     return raw ? JSON.parse(raw) : null;
   }
 

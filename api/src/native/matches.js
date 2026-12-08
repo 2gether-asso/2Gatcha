@@ -13,7 +13,7 @@ function handleMatches({ store, body }) {
 
   // Exemplaires echangeables (hors coffre-fort) par joueur et par carte.
   const counts = new Map();
-  for (const p of store.getAll('Pulls')) {
+  for (const p of store.peekAll('Pulls')) {
     if (p.InVault) continue;
     const cid = refId(p.Card);
     if (!cards.has(cid)) continue;

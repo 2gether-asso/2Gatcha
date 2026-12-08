@@ -50,7 +50,7 @@ function spareCards(store, userId, rarityKey) {
   if (!rar) return [];
   const cards = new Set(store.getAll('Cards').filter((c) => refId(c.Rarity) === rar.id && !c.IsPromo).map((c) => c.id));
   const byCard = new Map();
-  store.getAll('Pulls').forEach((p) => {
+  store.rowsBy('Pulls', 'User', userId).forEach((p) => {
     if (refId(p.User) !== userId || !cards.has(refId(p.Card))) return;
     const c = refId(p.Card);
     if (!byCard.has(c)) byCard.set(c, []);

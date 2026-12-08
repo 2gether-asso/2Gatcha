@@ -19,7 +19,7 @@ export function afterWorkflow({ store, path, request, response }) {
   const common = setting(store, 'DuplicateDustCommon');
   const other = setting(store, 'DuplicateDustOther');
   // Cartes possedees AVANT ce booster (ses propres exemplaires ont son BatchId).
-  const mine = store.getAll('Pulls').filter((p) => refId(p.User) === userId && p.BatchId !== json.batchId);
+  const mine = store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId && p.BatchId !== json.batchId);
   const owned = new Set(mine.map((p) => refId(p.Card)));
   // Au-dela de DuplicateDustCapCopies exemplaires d'une meme carte, un doublon
   // ne rapporte plus que 1 poussiere (2026-10-05).

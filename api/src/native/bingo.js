@@ -294,7 +294,7 @@ function legacy(store, body) {
   const userId = Number(body.userId);
   const grid = grids.find((g) => monthKey(g.Month) === m);
   if (!grid) return action === 'claim' ? fail('no_grid_this_month') : ok({ hasGrid: false });
-  const owned = new Set(store.getAll('Pulls').filter((p) => refId(p.User) === userId).map((p) => refId(p.Card)));
+  const owned = new Set(store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.User) === userId).map((p) => refId(p.Card)));
   const cells = refIdList(grid.CardIds).map((cid) => {
     const card = store.get('Cards', Number(cid));
     if (!card) return null;

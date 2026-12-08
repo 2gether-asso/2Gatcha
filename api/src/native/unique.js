@@ -107,7 +107,7 @@ function migrateTickets(store) {
     const completed = new Map();
     for (const r of store.getAll('VaultRewards')) completed.set(refId(r.User), (completed.get(refId(r.User)) || 0) + 1);
     const received = new Map();
-    for (const p of (store.tables.has('Pulls') ? store.getAll('Pulls') : [])) if (String(p.BatchId || '').startsWith('unique-')) received.set(refId(p.User), (received.get(refId(p.User)) || 0) + 1);
+    for (const p of (store.tables.has('Pulls') ? store.peekAll('Pulls') : [])) if (String(p.BatchId || '').startsWith('unique-')) received.set(refId(p.User), (received.get(refId(p.User)) || 0) + 1);
     for (const [userId, n] of completed) {
       const owed = Math.max(0, n - (received.get(userId) || 0));
       const user = store.get('Users', userId);

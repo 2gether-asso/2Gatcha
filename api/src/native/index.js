@@ -358,6 +358,10 @@ export function createNative({ store, withLock, captureError = () => {}, workflo
         if (!uid) return { status: 401, json: { error: 'auth_required' } };
         if (!store.get('Users', uid)) return { status: 404, json: { error: 'unknown_user' } };
       }
+      // Connexion Discord sans code OAuth (robot, page de retour ouverte a la
+      // main) : refus propre avant l'appel a Discord, au lieu d'un 500
+      // (2026-12-08).
+      if (path === 'discord-login' && !String((b && b.code) || '').trim()) return { status: 400, json: { error: 'invalid_code' } };
       for (const m of [testaccount, secrets, forbidden, rewards, collectionV2, features, starter, ripen, digdepth, modeperks, pity, balance, comfort, rules, levels, expedition2, market, modefun, pets]) {
         try {
           const denied = m.beforeWorkflow({ store, path, request });

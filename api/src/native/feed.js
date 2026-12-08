@@ -49,7 +49,7 @@ export function afterWorkflow({ store, path, request, response }) {
   if (!user || !ids.size) return;
   const already = new Set(store.getAll('ServerFeed').filter((r) => r.Kind === 'pull').map((r) => r.Text));
   const rarities = new Map(store.getAll('Rarities').map((r) => [r.id, r]));
-  for (const p of store.getAll('Pulls')) {
+  for (const p of store.peekBy('Pulls', 'User', userId)) {
     if (refId(p.User) !== userId || !ids.has(String(p.BatchId))) continue;
     const card = store.get('Cards', refId(p.Card));
     const rarity = card ? rarities.get(refId(card.Rarity)) : null;
