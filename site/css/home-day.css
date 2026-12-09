@@ -31,3 +31,20 @@
   .day-tile-txt b { font-size: 1.15rem; }
 }
 @media (prefers-reduced-motion: reduce) { .day-tile { transition: none; } .day-tile:hover { transform: none; } }
+
+/* 2026-12-09 : liste de toutes les taches du jour et « Tout faire ». */
+.day-list { border-radius: var(--radius-md, 14px); background: rgba(255,255,255,0.03); border: 1px solid var(--border, rgba(255,255,255,0.1)); }
+.day-list summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-size: 0.9rem; font-weight: 700; list-style: none; }
+.day-list summary::-webkit-details-marker { display: none; }
+.day-list summary::after { content: "\25BE"; margin-left: auto; color: var(--text-dim); transition: transform 0.2s; }
+.day-list[open] summary::after { transform: rotate(180deg); }
+.day-progress { flex: 1 1 80px; max-width: 160px; height: 6px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.08); overflow: hidden; }
+.day-progress i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.day-all { padding: 6px 12px; font-size: 0.8rem; }
+.day-list ul { list-style: none; margin: 0; padding: 0 14px 12px; display: grid; gap: 6px; }
+.day-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.86rem; }
+.day-list li.done { opacity: 0.6; }
+.day-list li.done span:not(.day-check) { text-decoration: line-through; }
+.day-list li a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(var(--accent-rgb, 168, 85, 247), 0.5); }
+.day-check { width: 1.4em; text-align: center; }
+.day-quick { font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: var(--radius-pill); color: var(--accent); background: rgba(var(--accent-rgb, 168, 85, 247), 0.12); }

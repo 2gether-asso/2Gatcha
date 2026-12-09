@@ -28,12 +28,13 @@
   // ------------------------------------------------------------ donnees
   async function fetchAll() {
     const u = uid();
-    const [dig, garden, fish, archeo, dino, expe, dogGift, walk, cook, guess, pets] = await Promise.all([
+    const machineOn = API.machineRoom && !(typeof featureClosed === "function" && featureClosed("machine"));
+    const [dig, garden, fish, archeo, dino, expe, dogGift, walk, cook, guess, pets, machine] = await Promise.all([
       settled(API.getDigStatus(u)), settled(API.garden(u)), settled(API.fishing(u, "status")), settled(API.archeo(u)),
       settled(API.dino(u)), settled(API.expedition(u, "status")), settled(API.dogGift(u)), settled(API.walk(u)),
-      settled(API.cook(u)), settled(API.guessCard(u, "status")), settled(API.pets(u))
+      settled(API.cook(u)), settled(API.guessCard(u, "status")), settled(API.pets(u)), machineOn ? settled(API.machineRoom(u)) : null
     ]);
-    return { dig, garden, fish, archeo, dino, expe, dogGift, walk, cook, guess, pets };
+    return { dig, garden, fish, archeo, dino, expe, dogGift, walk, cook, guess, pets, machine };
   }
   function load() {
     if (loading) return loading;
@@ -172,6 +173,13 @@
     const ex = d.expe && d.expe.expedition;
     if (ex) add("expedition", "&#129517;", "Expédition", ex.active ? (ex.ready ? "L'explorateur est rentré" : "En route") : "Explorateur disponible", !ex.active || !!ex.ready, ex.active && !ex.ready ? ex.secondsLeft || 0 : 0);
     if (d.guess) add("guess", "&#10067;", "Devine la carte", d.guess.played ? "Jouée aujourd'hui" : "Devinette du jour", !d.guess.played);
+    // Salle des machines V2 (2026-12-09) : entretien et pannes du jour (page Communaute).
+    const md = d.machine && d.machine.daily;
+    if (md && md.enabled) {
+      const bd = md.breakdowns.filter((b) => b.state === "open").length, tend = md.machines.filter((m) => !m.tended).length;
+      const txt = bd ? `${plural(bd, "panne à réparer", "pannes à réparer")}` : tend ? `${plural(tend, "machine à entretenir", "machines à entretenir")}` : md.engine.yesterday.claimable ? "Prime du moteur à prendre" : `État ${md.avg} % · tout est fait`;
+      out.push({ href: "communaute.html#machines", icon: "&#9881;&#65039;", name: "Salle des machines", text: txt, hot: !!(bd || tend || md.engine.yesterday.claimable), wait: 0 });
+    }
     add("bingo", "&#127922;", "Bingo", "Grille du mois");
     add("vault", "&#128274;", "Cage de Pepper", "Cadenas à ouvrir");
     return out;
@@ -316,11 +324,11 @@
 
     const pl = places();
     $("vg-places").innerHTML = `<h2 class="vg-h">Les lieux</h2><div class="vg-grid">${pl.map((p) => `
-      <button type="button" class="vg-place ${p.hot ? "hot" : ""}" data-vg-go="${p.tab}">
+      <${p.href ? `a href="${p.href}"` : `button type="button" data-vg-go="${p.tab}"`} class="vg-place ${p.hot ? "hot" : ""}">
         <span class="vg-place-ico" aria-hidden="true">${p.icon}</span>
         <span class="vg-place-txt"><b>${esc(p.name)}</b><small>${p.text}</small>${p.wait > 0 ? `<em data-countdown-to="${Math.round(now() + p.wait)}" data-countdown-done="prêt"></em>` : ""}</span>
         ${p.hot ? `<span class="vg-dot" aria-label="À faire"></span>` : ""}
-      </button>`).join("")}</div>`;
+      </${p.href ? "a" : "button"}>`).join("")}</div>`;
 
     const pe = pets();
     const hungry = pe.filter((p) => p.can >= 1 && !p.tired);

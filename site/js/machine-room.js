@@ -3,6 +3,8 @@
 // doublons) qui mene au vote de la difficulte du mois. Suite (2026-10-15) :
 // jauge commune, surchauffe (vote double), chef mecanicien, assiduite, vote
 // de l'evenement du mois prochain. Donnees : api/src/native/machine.js.
+// V2 (2026-12-09) : deux onglets, « Au quotidien » (js/machine-v2.js : scene,
+// entretien, pannes, vapeur, moteur commun, plans, compagnon) et « Le vote du mois ».
 
 (function () {
   const esc = escHtml;
@@ -28,9 +30,13 @@
     </li>`;
   }
 
+  let last = null;
   function render(st) {
     const box = document.getElementById("machine-room");
     if (!box) return;
+    last = st;
+    const hasDaily = !!(st.daily && st.daily.enabled && window.MachineV2);
+    const tab = hasDaily ? box.dataset.mrTab || "daily" : "month";
     const main = st.stages.filter((s) => !s.optional);
     const doneCount = main.filter((s) => s.done).length;
     const power = Math.round((doneCount / main.length) * 100);
@@ -42,7 +48,7 @@
         <div>
           <h2>La salle des machines</h2>
           <p class="mr-sub">${st.open
-            ? `Une fois par mois : remets la machine en marche en sacrifiant tes ressources, puis vote pour la difficulté du jeu${st.appliesNextMonth ? " du mois prochain" : ""}. Vote ouvert jusqu'au <strong>${when(st.voteClosesAt - 60)}</strong>.${st.lastResult && st.lastResult.winner ? ` <small>Mois dernier, la machine a choisi ${MODE_ICON[st.lastResult.winner] || ""} ${esc(name(st.lastResult.winner))}.</small>` : ""}`
+            ? `${hasDaily ? "Chaque jour, entretiens les machines, répare les pannes et fais tourner le moteur commun. " : ""}Une fois par mois : remets la machine en marche en sacrifiant tes ressources, puis vote pour la difficulté du jeu${st.appliesNextMonth ? " du mois prochain" : ""}. Vote ouvert jusqu'au <strong>${when(st.voteClosesAt - 60)}</strong>.${st.lastResult && st.lastResult.winner ? ` <small>Mois dernier, la machine a choisi ${MODE_ICON[st.lastResult.winner] || ""} ${esc(name(st.lastResult.winner))}.</small>` : ""}`
             : st.result ? `La machine a parlé pour ce mois : <strong>${MODE_ICON[st.result.winner] || ""} ${esc(st.result.winner ? name(st.result.winner) : "aucun vote")}</strong> jusqu'au ${when(st.monthEndsAt)}. Elle se rallume le mois prochain.`
             : "La salle est fermée pour ce mois. Elle rouvre le 1er."}</p>
         </div>
@@ -97,7 +103,13 @@
         <div class="mr-events">${st.eventVote.options.map((o) => `<button type="button" class="mr-event ${st.eventVote.mine === o.key ? "picked" : ""}" data-mr-event="${o.key}" ${st.done && !st.eventVote.mine && st.open ? "" : "disabled"}><span aria-hidden="true">${o.icon}</span> ${esc(o.label)} <small>${st.eventVote.votes[o.key] || 0}</small></button>`).join("")}</div>` : ""}
         <p class="mr-note">Mode actuel : ${MODE_ICON[st.current] || ""} ${esc(name(st.current))}. En cas d'égalité, le mode le plus équilibré l'emporte.</p>
       </section>`;
-    box.innerHTML = head + extras + path + vote;
+    const todo = hasDaily ? st.daily.machines.filter((m) => !m.tended).length + st.daily.breakdowns.filter((b) => b.state === "open").length + (st.daily.engine.yesterday.claimable ? 1 : 0) : 0;
+    const tabs = hasDaily ? `<div class="mr-tabs" role="tablist">
+        <button type="button" role="tab" class="mr-tab ${tab === "daily" ? "on" : ""}" data-mr-tab="daily" aria-selected="${tab === "daily"}">&#128295; Au quotidien${todo ? ` <span class="mr-tab-dot">${todo}</span>` : ""}</button>
+        <button type="button" role="tab" class="mr-tab ${tab === "month" ? "on" : ""}" data-mr-tab="month" aria-selected="${tab === "month"}">&#128499;&#65039; Le vote du mois${st.open && !st.done ? ` <span class="mr-tab-dot">${st.stage}/5</span>` : ""}</button>
+      </div>` : "";
+    box.innerHTML = head + tabs + (tab === "daily" ? MachineV2.html(st.daily) : extras + path + vote);
+    if (hasDaily) MachineV2.bind(box, render);
   }
 
   async function load() {
@@ -111,6 +123,8 @@
     const box = document.getElementById("machine-room");
     if (!box) return;
     box.addEventListener("click", async (e) => {
+      const tabBtn = e.target.closest("[data-mr-tab]");
+      if (tabBtn) { box.dataset.mrTab = tabBtn.dataset.mrTab; if (last) render(last); return; }
       const adv = e.target.closest("[data-mr-advance]");
       const vote = e.target.closest("[data-mr-vote]");
       const evt = e.target.closest("[data-mr-event]");

@@ -338,7 +338,9 @@ const API = {
     "nothing_ready", "no_free_plot", "nothing_to_fertilize", "nothing_to_clean", "nothing_to_collect", "nothing_to_feed",
     "tile_already_dug", "egg_not_ready", "already_running", "already_done", "already_owned", "no_expedition", "trade_not_pending", "offer_no_longer_available",
     // 2026-12-07 (GlitchTip #119 #133 #135 #127 #158) : carte plus maudite, compagnon parti, partenaire pris, carte deja au soleil, nid plein.
-    "not_cursed", "pet_away", "duo_unavailable", "already_sunbathing", "max_eggs"
+    "not_cursed", "pet_away", "duo_unavailable", "already_sunbathing", "max_eggs",
+    // 2026-12-09 : salle des machines V2 (geste deja fait, panne deja reparee, machine deja construite).
+    "already_tended", "already_repaired", "already_built"
   ]),
   PACE_ERRORS: new Set(["rate_limited", "slow_down"]),
   BENIGN_ERRORS: { nothing_to_claim: "Rien à récupérer : c'est déjà fait.", already_claimed: "Déjà récupéré.", already_rerolled: "Déjà fait aujourd'hui.", goal_not_reached: "L'objectif n'est pas encore atteint." },
@@ -1001,6 +1003,8 @@ const API = {
   claimSeasonChest(userId) { return this.post("season", { userId, action: "claimChest" }); },
   adminModeFeatures(discordId, action = "status", matrix) { return this.post("adminModeFeatures", { discordId, action, matrix }); },
   machineRoom(userId, action = "status", mode, event) { return this.post("machineRoom", { userId, action, mode, event }); },
+  // Salle des machines V2 (2026-12-09) : gestes, pannes, compresseur, moteur, plans, compagnon.
+  machineDaily(userId, action, params = {}) { return this.post("machineRoom", { userId, action, ...params }); },
   adminModeSchedule(discordId, action = "status", params = {}) { return this.post("adminModeSchedule", { discordId, action, ...params }); },
   hardLeaderboard(userId) { return this.get("hardLeaderboard", { userId }); },
   seasonal(userId, action = "status") { return this.post("seasonal", { userId, action }); },

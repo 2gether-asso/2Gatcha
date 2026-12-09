@@ -1744,10 +1744,11 @@ function shellReads(withPage = true) {
       const jeuxReads = [read("shop"), read("dig"), read("garden"), read("expedition"), read("guessCard"), read("walk"), read("cook"), read("vacation"),
         { name: "fishing", body: { userId, action: "status", bait: false, zone: "shore" } },
         // Village (Jeux V2, ecran par defaut) : dinos et archeologie pour la tournee et les compagnons.
-        ...(/^(dino|dinos|village|)$/.test(jeuxTab) ? [read("dino")] : []), ...(/^(village|)$/.test(jeuxTab) ? [read("archeo")] : []), ...(/^(vault|coffre-fort|guess|devine)$/.test(jeuxTab) ? [coll] : [])];
+        ...(/^(dino|dinos|village|)$/.test(jeuxTab) ? [read("dino")] : []), ...(/^(village|)$/.test(jeuxTab) ? [read("archeo"), read("machineRoom")] : []), ...(/^(vault|coffre-fort|guess|devine)$/.test(jeuxTab) ? [coll] : [])];
       const PAGE_READS = {
         // Accueil V2 : jardin et dinos pour la tuile du village (js/home-day.js).
-        index: [read("garden"), read("dino"), read("story"), read("seasonQuests"), read("seasonal"), read("vacation"), { name: "weeklyRecap", query: { userId } }, { name: "whatNow", query: { userId } }],
+        // 2026-12-09 : salle des machines et promenade pour la liste « Ma journee ».
+        index: [read("garden"), read("dino"), read("story"), read("seasonQuests"), read("seasonal"), read("vacation"), read("machineRoom"), read("walk"), { name: "weeklyRecap", query: { userId } }, { name: "whatNow", query: { userId } }],
         jeux: jeuxReads,
         profile: [read("vacation"), read("friends")],
         ouverture: [read("shop"), read("ripen"), read("chests"), read("mastery"), coll, { name: "rarityPity", query: { userId } }],

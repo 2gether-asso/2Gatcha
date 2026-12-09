@@ -8,6 +8,19 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2026-12-09', title: 'La salle des machines se réveille tous les jours', items: [
+    'Salle des machines (Communauté) : un nouvel onglet « Au quotidien », avec une salle animée qui change selon l’état des machines (fumée, voyants, rouille, étincelles)',
+    'Entretien : la chaudière, les engrenages, le générateur et le calibreur s’usent chaque jour. Un geste par machine et par jour (vidanger, graisser, resserrer, régler) les remet en forme',
+    'Une salle bien entretenue tout le mois fait compter ton vote de difficulté une voix de plus',
+    'Pannes du jour : fuite (rejoue l’ordre des vannes), court-circuit (suis les câbles), surchauffe (purge juste ce qu’il faut). Chaque réparation rapporte poussières, vapeur et parfois une pièce détachée',
+    'Hard : les machines s’usent plus vite et une panne laissée les abîme. Chaos : l’usure change chaque jour et les pannes laissées se propagent au lendemain',
+    'Vapeur et compresseur : la salle produit de la vapeur, à dépenser pour transformer tes ressources (vers, poussières, appâts, pièces…) au cours du jour',
+    'Moteur commun : tout le serveur fait tourner le même moteur ; le lendemain, chacun récupère la prime des paliers atteints',
+    'Plans perdus : des fragments se trouvent en fouillant, à la pêche et dans les tablettes d’archéologie. Déposés avec de la vapeur, ils construisent pour tout le monde la turbine, l’alambic et l’horloge',
+    'Un compagnon peut prendre son poste de mécanicien : il répare tout seul une panne par jour',
+    'Accueil : la liste « Ma journée » montre toutes les choses à faire du jour, et le bouton « Tout faire » enchaîne ce qui se fait d’un clic (récompenses, tournée du village, entretien de la salle, prime du moteur)',
+    'Village : la salle des machines apparaît dans les lieux, avec ce qui t’y attend'
+  ] },
   { date: '2026-12-07', title: 'Ouvertures plus rapides et petits soucis réglés', items: [
     'Ouverture : les gros lots de boosters partent par paquets de 10, beaucoup plus vite, sans pause anti-spam au-delà de 60 boosters',
     'Sélection de boosters : boutons +10 et −10 pour remplir ou vider plus vite',

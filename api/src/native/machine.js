@@ -16,7 +16,11 @@
 //  - assiduite : 3 mois d'affilee -> carte promo (MachineLoyaltyCard) ;
 //  - second vote : l'evenement du mois prochain (planifie tout seul) ;
 //  - porte ouverte = fragment de la carte fantome (phantom.js).
-//   POST /webhook/machine-room { userId, action: 'status' | 'advance' | 'vote' | 'voteEvent', mode?, event? }
+//  - V2 (2026-12-09, machine-daily.js) : usure, pannes, vapeur, compresseur,
+//    moteur commun, plans perdus, compagnon mecanicien ; chaque reponse porte
+//    { daily } et un vote d'une salle bien entretenue compte une voix de plus.
+//   POST /webhook/machine-room { userId, action: 'status' | 'advance' | 'vote' | 'voteEvent'
+//     | 'tend' | 'tendAll' | 'repair' | 'compress' | 'claimEngine' | 'contribute' | 'assign', ... }
 
 import { refId, now, ok, fail, userById, parseJson, parisDay, nextSerial } from './common.js';
 import { setting } from './settings.js';
@@ -28,6 +32,7 @@ import { grantCosmetic } from './cosmetics.js';
 import { setMachineLeader } from './modeextras.js';
 import { grantFragment } from './phantom.js';
 import { captureError } from '../monitoring.js';
+import { ACTIONS as DAILY_ACTIONS, handleDaily, dailyStatus, careBonus } from './machine-daily.js';
 
 export const schema = {
   Users: {
@@ -117,7 +122,8 @@ function tally(store, m = month()) {
   let voters = 0;
   store.getAll('Users').forEach((u) => {
     if (u.MachineMonth !== m || !MODES.includes(u.MachineVote)) return;
-    votes[u.MachineVote] += (Number(u.MachineStage) || 0) > MAIN_STAGES ? 2 : 1;
+    // Surchauffe : x2 ; salle bien entretenue tout le mois (V2, machine-daily.js) : +1.
+    votes[u.MachineVote] += ((Number(u.MachineStage) || 0) > MAIN_STAGES ? 2 : 1) + (careBonus(store, u, m) ? 1 : 0);
     voters++;
   });
   return { votes, voters };
@@ -212,7 +218,18 @@ function handleMachine({ store, body }) {
   let user = userById(store, body.userId);
   if (!user) return fail('unknown_user', 404);
   const action = body.action || 'status';
-  if (action === 'status') return ok(stateOf(store, user));
+  // V2 (2026-12-09) : la salle au quotidien, ouverte meme quand le vote est ferme.
+  const reply = (u, extra = {}) => {
+    const r = ok({ ...stateOf(store, u), ...extra });
+    try { r.json.daily = dailyStatus(store, store.get('Users', u.id)); } catch (e) { console.error(e); captureError(e, { hook: 'machine-daily' }); r.json.daily = { enabled: false }; }
+    return r;
+  };
+  if (action === 'status') return reply(user);
+  if (DAILY_ACTIONS.has(action)) {
+    const res = handleDaily(store, user, body);
+    if (res.status) return res;
+    return reply(res.user, res.extra);
+  }
   const st = stateOf(store, user);
   if (!st.open) return fail('room_closed', 400, st);
   const list = stages(store);
@@ -241,14 +258,14 @@ function handleMachine({ store, body }) {
     if (stage.optional) addFeed(store, { userId: user.id, kind: 'machine', icon: '🌋', text: 'pousse la salle des machines en surchauffe : son vote comptera double !' });
     user = store.update('Users', user.id, fields);
     if (st.stage === 0) { const n = grantFragment(store, user.id, 'machine'); if (n) extra.phantom = n.label; }
-    return ok({ ...stateOf(store, store.get('Users', user.id)), advanced: stage.key, ...extra });
+    return reply(store.get('Users', user.id), { advanced: stage.key, ...extra });
   }
   if (action === 'vote') {
     if (!st.done) return fail('room_not_finished', 400, st);
     if (st.vote) return fail('already_voted', 400, st);
     if (!MODES.includes(body.mode)) return fail('invalid_mode');
     user = store.update('Users', user.id, { MachineVote: body.mode });
-    return ok({ ...stateOf(store, user), voted: body.mode });
+    return reply(user, { voted: body.mode });
   }
   if (action === 'voteEvent') {
     if (!setting(store, 'MachineEventVote')) return fail('event_vote_closed');
@@ -256,7 +273,7 @@ function handleMachine({ store, body }) {
     if (st.eventVote && st.eventVote.mine) return fail('already_voted', 400, st);
     if (!EVENT_OPTIONS.some((e) => e.key === body.event)) return fail('invalid_event');
     user = store.update('Users', user.id, { MachineEventVote: body.event });
-    return ok({ ...stateOf(store, user), votedEvent: body.event });
+    return reply(user, { votedEvent: body.event });
   }
   return fail('unknown_action');
 }

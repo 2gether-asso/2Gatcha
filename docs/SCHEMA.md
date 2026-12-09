@@ -1213,6 +1213,9 @@ Tables et colonnes creees automatiquement au demarrage de l'API (rien a faire a 
 | AppSettings | Key = bingo:AAAA-MM | Text | bingo v2 : cartes imposées et graine du tirage d'un mois |
 | AppSettings | Key = modeFeatures | Text | fonctionnalités fermées par mode : JSON { fonctionnalité: [modes] } (features.js) ; absent = valeurs par défaut |
 | AppSettings | Key = machineRoom | Text | résultat du dernier vote de la salle des machines (mois, votes, gagnant) |
+| Users | MachineDaily | Text | salle des machines V2 (JSON) : état des machines, relevés du mois, pannes du jour, vapeur, plans, compagnon, journal |
+| AppSettings | Key = machineEngine | Text | moteur commun de la salle des machines (points du jour, de la veille) |
+| AppSettings | Key = machineBuild | Text | plans et vapeur déposés, machines construites (turbine, alambic, horloge) |
 | ScheduledEvents | Label, StartAt, EndAt, Enabled, DustMultiplier, FinishMultiplier, FishingRare, WormsMultiplier | | evenements planifies (events.js) |
 | AppSettings | Key = inflationMode | Text | etat du mode anti-inflation (jours d'alerte, jours calmes, actif depuis) |
 | Users | LuckCharges, XpBoostUntil | Numeric | elixir de chance (boosters restants), potion de savoir (fin de l'XP x2) |
