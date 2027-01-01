@@ -68,6 +68,8 @@ const NAV_ITEMS = [
   { href: "index.html", label: "Accueil", icon: "&#127968;", auth: false, badgeKey: "rewards" },
   { href: "ouverture.html", label: "Ouvrir un booster", icon: "&#127873;", auth: false, badgeKey: "boosters", group: "jouer", groupLabel: "Jouer" },
   { href: "mode.html", label: "Mode du moment", icon: "&#127922;", auth: true, group: "jouer" },
+  // Bibliotheque d'Aventures (2026-12-18) : teaser avec compte a rebours avant l'ouverture.
+  { href: "bibliotheque.html", label: "Bibliothèque d'Aventures", icon: "&#128214;", auth: true, group: "jouer" },
   { href: "redeem.html", label: "Réclamer un code", icon: "&#127915;", auth: true, group: "jouer" },
   { href: "nouveautes.html", label: "Nouveautés", icon: "&#128240;", auth: "guest", group: "jouer" },
   { href: "jeux.html", label: "Jeux (la nature)", icon: "&#127918;", auth: true, badgeKey: "jeux", group: "monde", groupLabel: "Monde" },
@@ -152,7 +154,7 @@ function renderBottomNav() {
     if (sheet && !sheet.hidden && !e.target.closest(".bn-sheet")) { sheet.hidden = true; btn?.setAttribute("aria-expanded", "false"); }
   });
 }
-const BN_SHORT = { "index.html": "Accueil", "ouverture.html": "Ouvrir", "collection.html": "Collection", "jeux.html": "Jeux", "communaute.html": "Communauté", "trade.html": "Échanges", "coffre.html": "Coffre-fort", "boutique.html": "Boutique", "redeem.html": "Code", "mode.html": "Mode", "progression.html": "Progression", "craft.html": "Atelier", "admin.html": "Admin", "stats.html": "Stats", "compagnons.html": "Compagnons" };
+const BN_SHORT = { "index.html": "Accueil", "ouverture.html": "Ouvrir", "collection.html": "Collection", "jeux.html": "Jeux", "communaute.html": "Communauté", "trade.html": "Échanges", "coffre.html": "Coffre-fort", "boutique.html": "Boutique", "redeem.html": "Code", "mode.html": "Mode", "progression.html": "Progression", "craft.html": "Atelier", "admin.html": "Admin", "stats.html": "Stats", "compagnons.html": "Compagnons", "bibliotheque.html": "Aventures" };
 
 // Pastille sur "Plus" quand un element du panneau en a une.
 function syncBottomMoreDot() {
@@ -198,7 +200,7 @@ function setCount(el, n) {
 const RewardsCenter = {
   async collect() {
     const uid = Session.userId;
-    const [quests, weekly, levelRewards, streak, sets, season, challenges, goal, themes, box, dice, wheel, dogGift, gifts, goalSt, sq, vac, adv] = await Promise.all([
+    const [quests, weekly, levelRewards, streak, sets, season, challenges, goal, themes, box, dice, wheel, dogGift, gifts, goalSt, sq, vac, cool, adv] = await Promise.all([
       API.getQuestStatus(uid).catch(() => null),
       API.getWeeklyQuestStatus(uid).catch(() => null),
       API.getLevelRewardsStatus(uid).catch(() => null),
@@ -216,6 +218,7 @@ const RewardsCenter = {
       API.weeklyGoal ? API.weeklyGoal(uid).catch(() => null) : null,
       API.post("seasonQuests", { userId: uid, action: "status" }).catch(() => null),
       API.vacation ? API.vacation(uid).catch(() => null) : null,
+      API.coolPlus ? API.coolPlus(uid).catch(() => null) : null,
       // Calendrier de l'Avent (2026-11-29) : seulement en decembre, aucune requete le reste de l'annee.
       new Date().getMonth() === 11 && API.advent ? API.advent(uid).catch(() => null) : null
     ]);
@@ -252,6 +255,13 @@ const RewardsCenter = {
     if (vac?.sunset && vac.sunset.active && !vac.sunset.claimed) items.push({ key: "sunset", icon: "&#127749;", label: "Cadeau du coucher de soleil", url: "index.html#vacances", claim: () => API.vacation(uid, "sunset-claim"), describe: (r) => r.toast || "" });
     (vac?.sunbath?.list || []).filter((c) => c.ready).forEach((c) => items.push({ key: "sun-" + c.pullId, icon: "&#9728;&#65039;", label: `Doublon au soleil prêt : ${escHtml(c.card.name)}`, url: "collection.html#qualite", claim: () => API.vacation(uid, "sunbath-claim", { pullId: c.pullId }), describe: (r) => r.toast || "" }));
     (vac?.book?.sections || []).filter((s) => s.have >= s.size && !s.claimed).forEach((s) => items.push({ key: "book-" + s.key, icon: "&#128212;", label: `Carnet complet : ${escHtml(s.label)}`, url: "profile.html#carnet", claim: () => API.vacation(uid, "book-claim", { section: s.key }), describe: (r) => r.toast || "" }));
+    // Deuxieme vague du Cool (coolplus.js) : ce qui se recupere sans rien choisir.
+    const COOL = {
+      "icecard-claim": ["&#129482;", "Ta carte sous la glace est dégelée", "ouverture.html"], "freezer-claim": ["&#10052;&#65039;", "Congélateur : une carte Givrée t'attend", "collection.html#qualite"],
+      "pajama-claim": ["&#127769;", "Fin de la soirée pyjama", "compagnons.html"], "pot-harvest": ["&#128160;", "Fleurs de givre à cueillir", "jeux.html#jardin"], "knit-gather": ["&#129526;", "Laine du jour à ramasser", "compagnons.html"],
+      "mammoth-torch": ["&#129443;", "Coup de chalumeau du jour (mammouth)", "jeux.html#fouille"], "aurora-claim": ["&#127756;", "Cadeau de l'aurore boréale", "index.html#fraicheur"]
+    };
+    (cool?.ready || []).filter((k) => COOL[k]).forEach((k) => items.push({ key: "cool-" + k, icon: COOL[k][0], label: COOL[k][1], url: COOL[k][2], claim: () => API.coolPlus(uid, k), describe: (r) => escHtml(r.toast || "") }));
     // Ou aller pour chaque recompense (centre de notifications).
     const WHERE = { box: "index.html", dice: "index.html", wheel: "index.html", streak: "index.html", quests: "index.html#quetes", weekly: "index.html#quetes", level: "index.html", season: "index.html#saison", "season-chest": "index.html#saison", challenges: "index.html#defis", goal: "communaute.html#ensemble", themes: "collection.html", "dog-gift": "jeux.html#fouille", "player-gifts": "index.html", "weekly-goal": "boutique.html" };
     items.forEach((it) => { if (!it.url) it.url = WHERE[it.key] || (it.key.startsWith("set-") ? "collection.html" : ""); });
@@ -1154,6 +1164,8 @@ function modeBanners(el, mode) {
   if (r.happyHour && r.happyHour.active) bits.push(`<a class="beta-banner banner-happy banner-link" href="boutique.html">🍹 <strong>Happy hour</strong> : boutique à -${Math.round(r.happyHour.discount * 100)} % jusqu'à ${r.happyHour.to} h !</a>`);
   // Coucher de soleil (mode Chill) : ciel orange le temps du cadeau.
   if (r.sunset && r.sunset.active) { document.documentElement.dataset.sunset = "1"; bits.push(`<a class="beta-banner banner-sunset banner-link" href="index.html#vacances">🌅 <strong>Coucher de soleil</strong> : un cadeau t'attend !</a>`); } else delete document.documentElement.dataset.sunset;
+  // Aurore boreale (mode Cool) : voiles de lumiere au-dessus de la page, sans gener les clics.
+  if (r.aurora && r.aurora.active) { document.documentElement.dataset.aurora = "1"; bits.push(`<a class="beta-banner banner-aurora banner-link" href="index.html#fraicheur">🌌 <strong>Aurore boréale</strong> : un cadeau t'attend jusqu'à ${r.aurora.to} h !</a>`); } else delete document.documentElement.dataset.aurora;
   if (r.storm && (r.storm.active || r.storm.soon)) bits.push(`<a class="beta-banner banner-storm banner-link" href="mode.html">⛈️ ${r.storm.active ? `<strong>Tempête</strong> : ${escHtml(r.storm.label)} est fermée jusqu'à ${r.storm.to} h.` : `Une tempête approche : ${escHtml(r.storm.label)} fermera de ${r.storm.from} h à ${r.storm.to} h.`}</a>`);
   if (r.on && r.on.includes("chaos.bugs") && typeof Session !== "undefined" && Session.isLoggedIn()) setTimeout(spawnModeBugs, 1500);
   const n = mode.next;
@@ -1731,7 +1743,7 @@ function shellReads(withPage = true) {
       // (centre des recompenses, parcours du debutant, chasse au tresor,
       // heure de chance, notes de mise a jour, visuels) : 12 requetes de moins.
       read("dailyBox"), read("dailyDice"), read("dailyWheel"), read("dogGift"), read("playerGift"), read("weeklyGoal"),
-      read("starter"), read("forbidden"), { name: "today", query: { userId } }, { name: "treasureHunt", query: { userId } }
+      read("coolPlus"), read("starter"), read("forbidden"), { name: "today", query: { userId } }, { name: "treasureHunt", query: { userId } }
     );
     if (withPage) {
       // Lectures propres a la page, servies par le meme lot (memes corps que

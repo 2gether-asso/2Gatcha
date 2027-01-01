@@ -13,7 +13,7 @@
 
 import { ok, fail, isAdmin, parisDay, parisHour, parseJson } from './common.js';
 import { currentMode, PRESETS, PRESET_INFO } from './presets.js';
-import { REGISTRY, setting } from './settings.js';
+import { REGISTRY, setting, setSettings } from './settings.js';
 import { matrix, disabled } from './features.js';
 
 const KEY = 'mode-rules';
@@ -27,12 +27,31 @@ export const RULES = [
   { key: 'cool.decraftUndo', mode: 'cool', kind: 'bonus', icon: '↩️', label: 'Décraft annulable', desc: 'Un décraft peut être annulé pendant 24 h (en rendant les poussières).' },
   { key: 'cool.dogTwice', mode: 'cool', kind: 'bonus', icon: '🐕', label: 'Milo généreux', desc: 'Milo, le chien de fouille, rapporte 2 trouvailles par jour au lieu d’une.' },
   { key: 'cool.magicGarden', mode: 'cool', kind: 'bonus', icon: '🌱', label: 'Jardin magique', desc: 'Les plantes ne fanent plus et une récolte sur cinq est rare.' },
-  { key: 'cool.noTax', mode: 'cool', kind: 'bonus', icon: '🤝', label: 'Échanges sans taxe', desc: 'Aucune taxe sur les échanges et les enchères.' },
+  { key: 'cool.noTax', mode: 'cool', kind: 'bonus', icon: '🤝', label: 'Échanges sans taxe', desc: 'Aucune taxe sur les échanges, ni sur les enchères quand elles sont ouvertes.' },
   { key: 'cool.edition', mode: 'cool', kind: 'bonus', icon: '❄️', label: 'Édition Givrée', desc: 'Les cartes des boosters peuvent sortir en édition limitée Givrée.' },
   { key: 'cool.wishbox', mode: 'cool', kind: 'extra', icon: '🎀', label: 'Boîte à souhaits', desc: 'Une fois par semaine, choisir une carte de sa liste de souhaits : elle tombe forcément dans un des 10 prochains boosters.', isNew: true },
   { key: 'cool.freeRepair', mode: 'cool', kind: 'extra', icon: '🧰', label: 'Atelier gratuit', desc: 'Une restauration par jour : un exemplaire gagne un cran d’état, sans poussières ni exemplaire sacrifié.', isNew: true },
-  { key: 'cool.secondChance', mode: 'cool', kind: 'extra', icon: '🔁', label: 'Seconde chance', desc: 'Une fois par jour, relancer une carte du dernier booster ouvert (même rareté, même finition).', isNew: true },
+  { key: 'cool.secondChance', mode: 'cool', kind: 'extra', icon: '🔁', label: 'Seconde chance', desc: 'Une fois par jour, relancer une carte de sa dernière ouverture (même rareté, même finition, même état).', isNew: true },
   { key: 'cool.dinoHoliday', mode: 'cool', kind: 'extra', icon: '🏖️', label: 'Vacances des dinos', desc: 'Les dinos ne perdent ni faim ni humeur, et pondent deux fois plus vite.', isNew: true },
+  { key: 'cool.cozyPack', mode: 'cool', kind: 'bonus', icon: '🧸', label: 'Booster douillet', desc: 'Une fois par jour, les doublons d’un booster deviennent des cartes manquantes de la même rareté, tant qu’il en reste dans l’extension.', isNew: true },
+  { key: 'cool.iceCard', mode: 'cool', kind: 'extra', icon: '🧊', label: 'Carte sous la glace', desc: 'Une carte qui te manque, prise dans la glace chaque semaine : chaque booster ouvert la dégèle un peu, puis elle est à toi.', isNew: true },
+  { key: 'cool.boosterWeather', mode: 'cool', kind: 'bonus', icon: '🌨️', label: 'Météo des boosters', desc: 'Chaque jour, une extension passe sous la neige : ses cartes ont plus de chances de sortir en édition Givrée.', isNew: true },
+  { key: 'cool.freezer', mode: 'cool', kind: 'extra', icon: '🥶', label: 'Congélateur', desc: 'Mets 3 doublons au frais : 3 jours plus tard, l’un d’eux ressort en édition Givrée et tu gardes les deux autres.', isNew: true },
+  { key: 'cool.wax', mode: 'cool', kind: 'extra', icon: '🕯️', label: 'Cire de soin', desc: 'Un exemplaire choisi gagne un cran d’état par semaine, jusqu’au Parfait état.', isNew: true },
+  { key: 'cool.snowglobe', mode: 'cool', kind: 'extra', icon: '🔮', label: 'Boule à neige', desc: 'Enferme une de tes cartes dans une boule à neige animée, exposée sur ton profil.', isNew: true },
+  { key: 'cool.iceFishing', mode: 'cool', kind: 'extra', icon: '🎣', label: 'Pêche sur glace', desc: 'Suis l’ombre sous la glace et devine où elle va remonter : cinq poissons polaires à découvrir, sans dépenser un ver.', isNew: true },
+  { key: 'cool.crystalCave', mode: 'cool', kind: 'extra', icon: '💎', label: 'Grotte de cristal', desc: 'Une grille par jour, sans énergie, où chaque case cache quelque chose.', isNew: true },
+  { key: 'cool.mammoth', mode: 'cool', kind: 'extra', icon: '🦣', label: 'Mammouth congelé', desc: 'Un fossile géant par semaine, dégagé par tout le serveur : chaque case creusée à la fouille compte.', isNew: true },
+  { key: 'cool.winterGreenhouse', mode: 'cool', kind: 'extra', icon: '🪴', label: 'Serre d’hiver', desc: 'Une parcelle de plus au jardin : des fleurs de givre, pour deux recettes et le chocolat chaud.', isNew: true },
+  { key: 'cool.hotChocolate', mode: 'cool', kind: 'extra', icon: '☕', label: 'Chocolat chaud', desc: 'Une tasse par jour : une heure du bonus de ton choix.', isNew: true },
+  { key: 'cool.noFailCook', mode: 'cool', kind: 'bonus', icon: '🍲', label: 'Cuisson sans échec', desc: 'Un plat raté ou inconnu devient une soupe du jour, qui donne un vrai bonus.', isNew: true },
+  { key: 'cool.iceRink', mode: 'cool', kind: 'extra', icon: '⛸️', label: 'Patinoire des dinos', desc: 'Une course tranquille par jour : tous les dinos gagnent quelque chose, même le dernier.', isNew: true },
+  { key: 'cool.nursery', mode: 'cool', kind: 'extra', icon: '🥚', label: 'Nurserie', desc: 'Couve chaque jour l’œuf d’un autre joueur : il éclot plus tôt, et vous êtes récompensés tous les deux.', isNew: true },
+  { key: 'cool.pajama', mode: 'cool', kind: 'extra', icon: '🌙', label: 'Soirée pyjama', desc: 'Le soir, réunis tes compagnons pour la nuit : affection et souvenir au réveil.', isNew: true },
+  { key: 'cool.knitwear', mode: 'cool', kind: 'extra', icon: '🧶', label: 'Pulls tricotés', desc: 'Ramasse de la laine chaque jour et tricote un pull d’hiver pour chacun de tes compagnons.', isNew: true },
+  { key: 'cool.oneButton', mode: 'cool', kind: 'extra', icon: '🛋️', label: 'Journée sans pression', desc: 'Un seul bouton à l’accueil récupère toutes tes récompenses prêtes.', isNew: true },
+  { key: 'cool.fireside', mode: 'cool', kind: 'extra', icon: '🔥', label: 'Coin du feu', desc: 'Une page calme : une cheminée, son crépitement et tes plus belles cartes en diaporama.', isNew: true },
+  { key: 'cool.aurora', mode: 'cool', kind: 'extra', icon: '🌌', label: 'Aurore boréale', desc: 'Certains soirs, le ciel du site s’illumine, avec un cadeau pour ceux qui passent.', isNew: true },
   // ------------------------------------------------------------------ Chill
   { key: 'chill.luckyHours', mode: 'chill', kind: 'bonus', icon: '🍀', label: 'Deux heures de chance', desc: 'Deux heures de chance par jour au lieu d’une.' },
   { key: 'chill.weekendPity', mode: 'chill', kind: 'bonus', icon: '🎯', label: 'Pity du week-end', desc: 'Le pity avance deux fois plus vite le samedi et le dimanche.' },
@@ -139,7 +158,11 @@ export const RULES = [
 ];
 // Ou jouer chaque regle dans le jeu (page Mode du moment : bouton « Y aller »).
 const RULE_URLS = {
-  'cool.wishbox': 'mode.html#md-wishbox', 'cool.freeRepair': 'mode.html#md-repair', 'cool.secondChance': 'mode.html#md-second', 'cool.dinoHoliday': 'jeux.html#dinos',
+  'cool.hug': 'index.html#fraicheur', 'cool.fishNoEmpty': 'jeux.html#peche', 'cool.decraftUndo': 'collection.html#decrafter', 'cool.dogTwice': 'jeux.html#fouille', 'cool.magicGarden': 'jeux.html#jardin', 'cool.noTax': 'trade.html', 'cool.edition': 'ouverture.html',
+  'cool.wishbox': 'collection.html#classeur', 'cool.freeRepair': 'collection.html#qualite', 'cool.secondChance': 'ouverture.html', 'cool.dinoHoliday': 'jeux.html#dinos',
+  'cool.cozyPack': 'ouverture.html', 'cool.iceCard': 'ouverture.html', 'cool.boosterWeather': 'ouverture.html', 'cool.freezer': 'collection.html#qualite', 'cool.wax': 'collection.html#qualite', 'cool.snowglobe': 'profile.html#boule',
+  'cool.iceFishing': 'jeux.html#peche', 'cool.crystalCave': 'jeux.html#fouille', 'cool.mammoth': 'jeux.html#fouille', 'cool.winterGreenhouse': 'jeux.html#jardin', 'cool.hotChocolate': 'jeux.html#cuisine', 'cool.noFailCook': 'jeux.html#cuisine',
+  'cool.iceRink': 'jeux.html#dinos', 'cool.nursery': 'jeux.html#dinos', 'cool.pajama': 'compagnons.html', 'cool.knitwear': 'compagnons.html', 'cool.oneButton': 'index.html#fraicheur', 'cool.fireside': 'feu.html', 'cool.aurora': 'index.html#fraicheur',
   'chill.happyHour': 'boutique.html', 'chill.sharedGarden': 'mode.html#md-garden', 'chill.dinoWalk': 'jeux.html#dinos', 'chill.fourthChallenge': 'index.html#defis',
   'chill.nap': 'index.html#vacances', 'chill.sunset': 'index.html#vacances', 'chill.postcard': 'collection.html#classeur', 'chill.beachFishing': 'jeux.html#peche',
   'chill.cocktails': 'jeux.html#cuisine', 'chill.petHoliday': 'jeux.html#jardin', 'chill.tropicalSeed': 'jeux.html#jardin', 'chill.beachDig': 'jeux.html#fouille',
@@ -156,6 +179,45 @@ const RULE_URLS = {
 };
 for (const r of RULES) if (RULE_URLS[r.key]) r.url = RULE_URLS[r.key];
 export const RULE = Object.fromEntries(RULES.map((r) => [r.key, r]));
+// Ce qu'une regle demande d'ouvert pour etre jouable (2027-01-01) : une
+// fonctionnalite de la matrice par mode (features.js) ou un reglage general.
+// Sert a prevenir l'admin (« Fermé dans ce mode » contre une regle active) et a
+// ne pas annoncer aux joueurs une exclusivite qu'ils ne peuvent pas jouer.
+const NEEDS = {
+  fishing: ['cool.fishNoEmpty', 'cool.iceFishing', 'chill.beachFishing', 'chill.tides', 'hard.monster'],
+  dig: ['cool.dogTwice', 'cool.crystalCave', 'cool.mammoth', 'chill.beachDig', 'chill.sandcastle', 'hard.descent'],
+  garden: ['cool.magicGarden', 'cool.winterGreenhouse', 'chill.tropicalSeed', 'hard.pests'],
+  dinos: ['cool.dinoHoliday', 'cool.iceRink', 'cool.nursery', 'chill.dinoWalk', 'hard.raids', 'hard.arena', 'chaos.mutantEggs'],
+  archeo: ['chill.seaLore', 'hard.sarcophagus'],
+  trade: ['cool.noTax'],
+  quality: ['cool.freeRepair', 'cool.freezer', 'cool.wax', 'chill.sunbath', 'hard.cursed', 'hard.temper'],
+  auctions: ['hard.auction'],
+  blackMarket: ['hard.blackMarket'],
+  boss: ['hard.bossEnraged'],
+  sundayMarket: ['chill.wednesdayMarket'],
+  shop: ['chill.happyHour', 'medium.contract', 'hard.smuggler'],
+  vault: ['hard.trap'],
+  CookEnabled: ['cool.hotChocolate', 'cool.noFailCook', 'cool.winterGreenhouse', 'chill.cocktails', 'hard.rations', 'hard.banquet', 'hard.perish', 'chaos.absurdCooking'],
+  CompanionsEnabled: ['cool.pajama', 'cool.knitwear', 'hard.mercenary', 'hard.guard'],
+  WalkEnabled: ['chill.beachWalk', 'hard.ashTrail']
+};
+const needClosed = (store, need, mode, m = matrix(store)) => (REGISTRY[need] ? !setting(store, need) : (m[need] || []).includes(mode));
+export const ruleBlocked = (store, key, mode = modeKeyOf(store)) => { const m = matrix(store); return Object.keys(NEEDS).some((k) => NEEDS[k].includes(key) && needClosed(store, k, mode, m)); };
+// Regles actives d'un mode que rien ne permet de jouer, par fonctionnalite fermee.
+export function ruleConflicts(store, mode) {
+  const m = matrix(store);
+  return Object.keys(NEEDS).filter((k) => needClosed(store, k, mode, m))
+    .map((k) => { const f = featuresMod && featuresMod.FEATURES.find((x) => x.key === k); return { need: k, label: f ? f.label : (REGISTRY[k] || {}).label || k, icon: f ? f.icon : '⚙️', rules: NEEDS[k].map((x) => RULE[x]).filter((r) => r && activeIn(store, r, mode)).map((r) => `${r.icon} ${r.label}`) }; })
+    .filter((c) => c.rules.length);
+}
+// Ouvre ce qui manque aux regles actives du mode (Admin > Difficultes).
+function openNeeds(store, mode, discordId) {
+  const list = ruleConflicts(store, mode).map((c) => c.need);
+  const on = list.filter((k) => REGISTRY[k]);
+  if (on.length) setSettings(store, Object.fromEntries(on.map((k) => [k, true])));
+  const m = matrix(store), feats = list.filter((k) => !REGISTRY[k]);
+  if (feats.length) featuresMod.routes['POST admin-mode-features']({ store, body: { discordId, action: 'set', matrix: Object.fromEntries(feats.map((k) => [k, m[k].filter((x) => x !== mode)])) } });
+}
 
 // ------------------------------------------------------------------ etat
 // AppSettings 'mode-rules' = { off: [cles desactivees], also: { cle: [autres modes] } }.
@@ -194,7 +256,7 @@ export function ruleOn(store, key) {
 }
 // Libelles des regles actives d'un mode (annonce du changement de mode).
 export function modePerks(store, mode) {
-  return RULES.filter((r) => activeIn(store, r, mode) && !(r.key === 'chill.happyHour' && shopClosed(store, mode))).map((r) => `${r.icon} ${r.label}`);
+  return RULES.filter((r) => activeIn(store, r, mode) && !ruleBlocked(store, r.key, mode)).map((r) => `${r.icon} ${r.label}`);
 }
 
 // ------------------------------------------------------------------ heure joyeuse (Chill)
@@ -212,6 +274,17 @@ export function sunsetState(store) {
   const c = vacationCfg(store);
   const hour = Number(c.sunsetHour) || 0, minutes = Math.min(60, Number(c.sunsetMinutes) || 0);
   return { hour, minutes, active: parisHour() === hour && new Date(Date.now()).getUTCMinutes() < minutes };
+}
+
+// ------------------------------------------------------------------ deuxieme vague du Cool (coolplus.js)
+export const coolCfg = (store) => ({ ...REGISTRY.CoolPlus.def, ...(setting(store, 'CoolPlus') || {}) });
+// Aurore boreale : un soir sur auroraEvery (tire du jour, le meme pour tous).
+export function auroraState(store) {
+  if (!ruleOn(store, 'cool.aurora')) return null;
+  const c = coolCfg(store);
+  const from = Number(c.auroraHour) || 0, to = Math.min(24, from + Math.max(1, Number(c.auroraHours) || 1));
+  const tonight = hashOf('aurora:' + parisDay(0)) % Math.max(1, Math.floor(Number(c.auroraEvery)) || 1) === 0;
+  return { tonight, from, to, active: tonight && parisHour() >= from && parisHour() < to };
 }
 
 // ------------------------------------------------------------------ tempetes (Hard)
@@ -252,7 +325,7 @@ function adminStatus(store, features) {
     current,
     modes: MODES.map((m) => ({
       key: m, label: PRESET_INFO[m]?.label || m, icon: PRESET_INFO[m]?.icon || '', desc: PRESETS[m]?.desc || '', current: m === current,
-      presets: presetSummary(m),
+      presets: presetSummary(m), conflicts: ruleConflicts(store, m),
       closed: features ? features.FEATURES.filter((f) => (matrix[f.key] || []).includes(m)).map((f) => ({ key: f.key, icon: f.icon, label: f.label })) : [],
       rules: RULES.filter((r) => r.mode === m).map((r) => ({ ...r, on: !off.has(r.key), also: alsoOf(store, r.key) }))
     }))
@@ -295,6 +368,9 @@ function handleAdmin({ store, body }) {
       also[r.key] = [...list];
     }
     saveState(store, st.off, also);
+  } else if (action === 'open-needs') {
+    if (!MODES.includes(body.mode)) return fail('unknown_mode');
+    openNeeds(store, body.mode, body.discordId);
   } else if (action === 'reset') {
     saveState(store, new Set(), {});
   } else if (action !== 'status') return fail('unknown_action');
@@ -304,11 +380,13 @@ function handleAdmin({ store, body }) {
 // Pour le site : regles actives du mode en cours + infos en direct.
 export function publicRules(store) {
   const mode = modeKeyOf(store);
-  const rules = RULES.filter((r) => activeIn(store, r, mode) && !(r.key === 'chill.happyHour' && shopClosed(store))).map((r) => ({ key: r.key, kind: r.kind, icon: r.icon, label: r.label, desc: r.desc, url: r.url || null, from: r.mode !== mode ? r.mode : null, isNew: !!r.isNew }));
+  const rules = RULES.filter((r) => activeIn(store, r, mode) && !ruleBlocked(store, r.key, mode) && !(r.key === 'chill.happyHour' && shopClosed(store))).map((r) => ({ key: r.key, kind: r.kind, icon: r.icon, label: r.label, desc: r.desc, url: r.url || null, from: r.mode !== mode ? r.mode : null, isNew: !!r.isNew }));
   const out = { mode, label: PRESET_INFO[mode]?.label || mode, icon: PRESET_INFO[mode]?.icon || '', rules, on: rules.map((r) => r.key) };
   if (happyHourOn(store)) out.happyHour = { from: HAPPY_FROM, to: HAPPY_TO, discount: HAPPY_DISCOUNT, active: happyHourNow(store) };
   const sunset = sunsetState(store);
   if (sunset) out.sunset = sunset;
+  const aurora = auroraState(store);
+  if (aurora) out.aurora = aurora;
   const storm = stormState(store);
   if (storm) out.storm = storm;
   return out;

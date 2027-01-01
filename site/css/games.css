@@ -374,6 +374,8 @@
 .amr-extra { display: grid; gap: 10px; margin-top: 12px; }
 .amr-presets td { padding: 4px 8px; font-size: 0.8rem; }
 .amr-presets td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.amr-conflict { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid #f59e0b; background: rgba(245, 158, 11, 0.12); font-size: 0.9rem; }
+.amr-conflict ul { margin: 6px 0 10px; padding-left: 18px; }
 .amr-closed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.82rem; }
 .amr-chip { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--bg-panel-2); border: 1px solid var(--border-soft); }
 .amr-link { font-size: 0.8rem; }
@@ -1265,6 +1267,12 @@
 /* Vacances du mode Chill (mode.js, vacation.js) */
 .beta-banner.banner-sunset { background: linear-gradient(90deg, rgba(124, 58, 237, 0.92), rgba(249, 115, 22, 0.92)); color: #fff7ed; }
 html[data-sunset]::after { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(249, 115, 22, 0.16), rgba(124, 58, 237, 0.1)); }
+
+/* Aurore boreale du mode Cool (coolplus.js) */
+.beta-banner.banner-aurora { background: linear-gradient(90deg, rgba(5, 150, 105, 0.94), rgba(109, 40, 217, 0.94)); color: #ecfdf5; }
+html[data-aurora]::after { content: ""; position: fixed; inset: 0 -20% auto; height: 55vh; z-index: 1; pointer-events: none; background: linear-gradient(100deg, transparent 8%, rgba(52, 211, 153, 0.24) 28%, rgba(34, 211, 238, 0.16) 46%, rgba(167, 139, 250, 0.24) 66%, transparent 90%); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); animation: aurora-drift 14s ease-in-out infinite alternate; }
+@keyframes aurora-drift { from { transform: translateX(-7%) skewX(-8deg); } to { transform: translateX(7%) skewX(8deg); } }
+@media (prefers-reduced-motion: reduce) { html[data-aurora]::after { animation: none; } }
 
 /* Distributeur automatique de l'enclos (2026-11-16). */
 .dino-feeder h4 { margin-top: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }

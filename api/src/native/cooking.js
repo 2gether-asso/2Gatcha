@@ -88,6 +88,8 @@ export const INGREDIENTS = {
   spice: { label: 'Épices', one: 'épice', icon: '🌶️' },
   rarefish: { label: 'Poissons rares', one: 'poisson rare', icon: '🐠' },
   flower: { label: 'Fleurs', one: 'fleur', icon: '🌸' },
+  // Serre d'hiver (mode Cool, coolplus.js) : affichee si la regle joue ou s'il en reste.
+  frost: { label: 'Fleurs de givre', one: 'fleur de givre', icon: '💠', rule: 'cool.winterGreenhouse' },
   // Ingredients de saison (SEASON_INGREDIENT)
   almond: { label: 'Amandes', one: 'amande', icon: '🥜', season: 'newyear' },
   cocoa: { label: 'Cacao', one: 'carré de cacao', icon: '🍫', season: ['valentine', 'easter'] },
@@ -197,6 +199,11 @@ const COCKTAILS = [
   { key: 'smoothie', label: 'Smoothie des compagnons', icon: '🥤', desc: 'Un peu pour toi, beaucoup pour eux.', effect: 'pets', hours: 1, needs: { fruit: 1, berry: 2 } },
   { key: 'planteur', label: 'Planteur du coucher de soleil', icon: '🌅', desc: 'Le cocktail de la maison.', effect: 'all', hours: 1, needs: { fruit: 2, honey: 1, berry: 1 } }
 ];
+// Serre d'hiver (mode Cool) : deux recettes avec les fleurs de givre.
+const WINTER = [
+  { key: 'sorbet-givre', label: 'Sorbet aux fleurs de givre', icon: '🍧', desc: 'Il ne fond jamais tout à fait.', effect: 'pets', hours: 2, needs: { frost: 1, berry: 2 }, course: 'dessert' },
+  { key: 'veloute-neiges', label: 'Velouté des neiges', icon: '🥣', desc: 'Brûlant dessous, givré dessus.', effect: 'all', hours: 1.5, needs: { frost: 2, veg: 2 }, course: 'entree' }
+];
 // Recettes reglees, bornees ; une recette mal formee est ignoree. Les
 // recettes cachees et de saison (CookSecretRecipes) suivent.
 function normalize(r, secret) {
@@ -217,11 +224,21 @@ function normalize(r, secret) {
 function recipesOf(store) {
   const saved = setting(store, 'CookRecipes');
   const list = Array.isArray(saved) ? saved : [];
-  const rows = ruleOn(store, 'chill.cocktails') ? [...list, ...COCKTAILS.filter((c) => !list.some((r) => r && r.key === c.key))] : list;
+  const extra = [...(ruleOn(store, 'chill.cocktails') ? COCKTAILS : []), ...(ruleOn(store, 'cool.winterGreenhouse') ? WINTER : [])];
+  const rows = [...list, ...extra.filter((c) => !list.some((r) => r && r.key === c.key))];
   const base = rows.map((r) => normalize(r, false)).filter(Boolean);
   const more = setting(store, 'CookSecretRecipes');
   const secret = (Array.isArray(more) ? more : []).map((r) => normalize(r, true)).filter((r) => r && !base.some((b) => b.key === r.key));
   return [...base, ...secret];
+}
+// Plat garde apres la fin du mode qui en donnait la recette : il garde son effet.
+const pastRecipe = (key) => normalize([...COCKTAILS, ...WINTER].find((c) => c.key === key), false);
+// Cuisson sans echec (mode Cool) : un plat rate garde l'effet de sa recette,
+// un melange inconnu donne une heure d'un bonus au hasard (qualite Correct).
+const SOUP = { key: 'soupe-du-jour', label: 'Soupe du jour', icon: '🍲', desc: 'Tout ce qui a raté, mijoté jusqu’à devenir bon.', hours: 1, course: 'entree', effect: 'random' };
+function soupOf(store, dish) {
+  const src = dish.of && (recipesOf(store).find((x) => x.key === dish.of) || pastRecipe(dish.of));
+  return src ? { ...SOUP, effect: src.effect, hours: src.hours, course: src.course, tool: src.tool, label: `Soupe du jour (façon ${src.label})` } : SOUP;
 }
 // Recettes qui existent pour ce joueur (saison en cours, salle interdite).
 function recipesFor(store, user) {
@@ -288,7 +305,7 @@ function ordersOf(store, user, recipes) {
   if (cur && cur.day === day && Array.isArray(cur.list)) return cur;
   const lv = cookLevel(store, user).level;
   const tools = toolsOf(user);
-  const pool = recipes.filter((r) => known(user, r) && !r.season && r.effect !== 'casino' && (!r.tool || tools[r.tool]) && r.level <= lv);
+  const pool = recipes.filter((r) => known(user, r) && !r.season && !r.needs.frost && r.effect !== 'casino' && (!r.tool || tools[r.tool]) && r.level <= lv);
   const clients = clientsOf(user);
   const n = setting(store, 'CookOrdersCount') + (lv >= 6 ? 1 : 0);
   const seed = (i, salt) => hash(`${user.id}-${day}-${i}-${salt}`);
@@ -326,7 +343,7 @@ function view(store, user) {
   const clients = clientsOf(user);
   const byKey = new Map(recipes.map((r) => [r.key, r]));
   const { good } = dishesOf(store, user, t);
-  const showIng = (k) => stock[k] > 0 || !INGREDIENTS[k].season || (season && [].concat(INGREDIENTS[k].season).includes(season.key));
+  const showIng = (k) => stock[k] > 0 || (INGREDIENTS[k].rule ? ruleOn(store, INGREDIENTS[k].rule) : !INGREDIENTS[k].season) || (season && [].concat(INGREDIENTS[k].season).includes(season.key));
   const toolPrices = setting(store, 'CookTools');
   const meal = buffs.meal && typeof buffs.meal === 'object' ? buffs.meal : {};
   return {
@@ -353,7 +370,7 @@ function view(store, user) {
       list: orders.list.map((o) => { const r = byKey.get(o.recipe); const c = clients.find((x) => x.key === o.who) || VILLAGERS[0]; return { ...o, who: { key: c.key, label: c.label, icon: c.icon }, recipe: r ? { key: r.key, label: r.label, icon: r.icon } : { key: o.recipe, label: o.recipe, icon: '🍲' }, minLabel: (q[o.min] || {}).label, reward: orderReward(store, o) }; }),
       streak: orders.streak, streakGoal: 7
     },
-    dishes: good.map((d) => { const r = byKey.get(d.key) || (d.key === DUBIOUS.key ? DUBIOUS : d.key === GLITCHED.key ? GLITCHED : null); const fq = freshness(store, user, d, t); return { id: d.id, key: d.key, label: r ? r.label : d.key, icon: r ? r.icon : '🍲', q: fq, qLabel: (q[fq] || {}).label, keeps: !!d.keeps, at: d.at }; }),
+    dishes: good.map((d) => { const r = d.key === SOUP.key ? soupOf(store, d) : byKey.get(d.key) || pastRecipe(d.key) || (d.key === DUBIOUS.key ? DUBIOUS : d.key === GLITCHED.key ? GLITCHED : null); const fq = freshness(store, user, d, t); return { id: d.id, key: d.key, label: r ? r.label : d.key, icon: r ? r.icon : '🍲', q: fq, qLabel: (q[fq] || {}).label, keeps: !!d.keeps, at: d.at }; }),
     dishMax: setting(store, 'CookDishMax'),
     tools: Object.entries(TOOLS).map(([key, x]) => { const level = Number(tools[key]) || 0; const next = (toolPrices[key] || [])[level]; return { key, label: x.label, icon: x.icon, level, max: 3, unlockAt: TOOL_LEVEL[key], open: lv.level >= TOOL_LEVEL[key], text: level ? x.text(level) : x.text(1), next: next ? { text: x.text(level + 1), dust: indexed(store, next[0]), parts: Number(next[1]) || 0 } : null }; }),
     mill: tools.mill ? { salt: [3, 2, 1][tools.mill - 1], spice: [3, 2, 1][tools.mill - 1], calcaire: Number(mineralsOf(user).calcaire) || 0, herb: stock.herb } : null,
@@ -426,13 +443,14 @@ function cookDish(store, user, r, needs, q, fields = {}) {
   const glitched = !r && ruleOn(store, 'chaos.absurdCooking') && Math.random() < 0.5;
   const key = r ? r.key : glitched ? GLITCHED.key : DUBIOUS.key;
   if (glitched) q = 3;
+  const soup = !glitched && (!r || q === 0) && ruleOn(store, 'cool.noFailCook');
   if (r) {
     if (!book[key]) { discovered = r.secret; book[key] = { stars: 0, n: 0, at: t }; }
     book[key].n = (Number(book[key].n) || 0) + 1;
     book[key].stars = Math.max(Number(book[key].stars) || 0, q);
   }
   // Grand chef : toutes les recettes permanentes a 3 etoiles.
-  const perm = recipesFor(store, user).filter((x) => !x.season);
+  const perm = recipesFor(store, user).filter((x) => !x.season && !x.needs.frost);
   if (!book._grandChef && perm.length && perm.every((x) => book[x.key] && Number(book[x.key].stars) >= 3)) {
     book._grandChef = t;
     if (grantCosmetic(store, user.id, 'frame-chef', { type: 'frame', label: 'Grand chef' })) notices.push({ icon: '👨‍🍳', text: 'Toutes les recettes à 3 étoiles : cadre « Grand chef » !' });
@@ -441,7 +459,7 @@ function cookDish(store, user, r, needs, q, fields = {}) {
   fields.CookXP = xpOf(user) + xp;
   fields.CookBook = JSON.stringify(book);
   fields.CookCount = (Number(user.CookCount) || 0) + 1;
-  const dish = { id: `${t}-${++dishSeq}`, key, q, at: t, keeps: !!(r && r.keeps) };
+  const dish = { id: `${t}-${++dishSeq}`, key: soup ? SOUP.key : key, q: soup ? 1 : q, at: t, keeps: !!(r && r.keeps), ...(soup && r ? { of: r.key } : {}) };
   const lvAfter = levelInfo(fields.CookXP, setting(store, 'CookLevelXpStep')).level;
   if (lvAfter >= 10 && lvBefore < 10) grantCosmetic(store, user.id, 'title-chef-etoile', { type: 'title', label: 'Chef étoilé' });
   return { fields, dish, discovered, xp, levelUp: lvAfter > lvBefore ? lvAfter : null, notices };
@@ -451,7 +469,7 @@ function cookDish(store, user, r, needs, q, fields = {}) {
 function eatFields(store, user, dish, fields = {}) {
   const t = now();
   const recipes = recipesFor(store, user);
-  const r = dish.key === DUBIOUS.key ? null : dish.key === GLITCHED.key ? GLITCHED : recipes.find((x) => x.key === dish.key) || recipesOf(store).find((x) => x.key === dish.key);
+  const r = dish.key === SOUP.key ? soupOf(store, dish) : dish.key === DUBIOUS.key ? null : dish.key === GLITCHED.key ? GLITCHED : recipes.find((x) => x.key === dish.key) || recipesOf(store).find((x) => x.key === dish.key) || pastRecipe(dish.key);
   const qs = qualities(store);
   const q = qs[Math.max(0, Math.min(3, dish.q))] || qs[1];
   const lv = cookLevel(store, { ...user, ...fields }).level;
@@ -492,6 +510,18 @@ function eatFields(store, user, dish, fields = {}) {
   const label = r ? r.label : DUBIOUS.label;
   const text = effect === 'luck' ? effectText(store, 'luck') : effectText(store, effect);
   return { fields, effect, hours, label, icon: r ? r.icon : DUBIOUS.icon, text, meal };
+}
+
+// Chocolat chaud (mode Cool, coolplus.js) : un bonus de base au choix, sans plat.
+export const DRINK_EFFECTS = (store) => BASE_EFFECTS.map((key) => ({ key, label: EFFECTS[key].label, icon: EFFECTS[key].icon, text: effectText(store, key) }));
+export function drinkFields(store, user, effect, hours) {
+  if (!BASE_EFFECTS.includes(effect)) return { error: fail('invalid_choice') };
+  const t = now(), buffs = buffsOf(user);
+  const cur = Math.max(t, Number(buffs[effect]) || 0), cap = t + maxHours(store, cookLevel(store, user).level) * 3600;
+  buffs[effect] = Math.max(cur, Math.min(cap, cur + Math.round(hours * 3600)));
+  buffs.power = { ...(buffs.power && typeof buffs.power === 'object' ? buffs.power : {}) };
+  buffs.power[effect] = cur > t ? Math.max(1, Number(buffs.power[effect]) || 1) : 1;
+  return { fields: { Buffs: JSON.stringify(buffs) }, text: effectText(store, effect) };
 }
 
 const saveDishes = (list) => JSON.stringify(list.slice(-200));
@@ -768,9 +798,11 @@ function handle({ store, body }) {
 function cookedJson(store, user, res, c, eaten) {
   const r = res.r;
   const g = !r && c.dish.key === GLITCHED.key ? GLITCHED : null;
-  const base = g ? { key: g.key, label: g.label, icon: g.icon, effect: 'random', effectText: effectText(store, 'random'), hours: g.hours } : { key: r ? r.key : DUBIOUS.key, label: r ? r.label : DUBIOUS.label, icon: r ? r.icon : DUBIOUS.icon, effect: r ? r.effect : 'random', effectText: effectText(store, r ? r.effect : 'random'), hours: r ? r.hours : DUBIOUS.hours };
+  const s = c.dish.key === SOUP.key ? soupOf(store, c.dish) : null;
+  const base = s ? { key: s.key, label: s.label, icon: s.icon, effect: s.effect, effectText: effectText(store, s.effect), hours: s.hours, desc: s.desc, soup: true } : g ? { key: g.key, label: g.label, icon: g.icon, effect: 'random', effectText: effectText(store, 'random'), hours: g.hours } : { key: r ? r.key : DUBIOUS.key, label: r ? r.label : DUBIOUS.label, icon: r ? r.icon : DUBIOUS.icon, effect: r ? r.effect : 'random', effectText: effectText(store, r ? r.effect : 'random'), hours: r ? r.hours : DUBIOUS.hours };
   const out = { cooked: { ...base, dishId: c.dish.id, q: c.dish.q, discovered: c.discovered, xp: c.xp, keeps: c.dish.keeps }, notices: c.notices };
   if (g) { out.cooked.line = 'L’écran de la marmite affiche : ERR0R_D3LICIEUX.'; out.cooked.desc = GLITCHED.desc; out.cooked.glitched = true; }
+  else if (s) out.cooked.line = 'Rien ne se perd : la marmite a tout rattrapé.';
   else if (!r) {
     out.cooked.line = DUBIOUS_LINES[Math.floor(Math.random() * DUBIOUS_LINES.length)];
     out.cooked.desc = DUBIOUS.desc;

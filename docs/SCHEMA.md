@@ -237,6 +237,36 @@ son propre compteur de pity.
 | FirstObtainedAt | DateTime           | date du premier obtention (epoch secondes) |
 | MaxSerial   | Numeric               | **vestige, plus lu par aucun workflow (2026-09-28)** - servait a plafonner le nombre d'exemplaires "dans la nature" par carte ; retire suite a la demande "plus de quota, juste qu'un numero deja tire ne peut plus etre obtenu". Peut etre supprimee sans impact (bouton Structure d'admin-db.html). Voir "Numeros de serie - plus de quota" plus bas |
 
+### Mode Cool, deuxieme vague (2027-01-01, colonnes creees au demarrage par `api/src/native/coolplus.js`)
+
+| Table.Colonne | Type | Notes |
+|---------------|------|-------|
+| Users.CozyDay, TorchDay, ChocoDay, NurseDay, AuroraDay | Text | dernier jour (AAAA-MM-JJ) d'utilisation : booster douillet, chalumeau, chocolat, nurserie, aurore |
+| Users.IceCard | Text | JSON `{ week, cardId, progress, done }` |
+| Users.Freezer | Text | JSON `{ until, pulls: [pullId] }` ou vide |
+| Users.CareWax | Text | JSON `{ pullId, at }` ou vide |
+| Users.SnowGlobe | Text | JSON `{ pullId, decor }` ou vide |
+| Users.IceFish / PolarBook | Text | JSON `{ day, log, cur: { path, hole } }` / `{ espece: nombre, _done }` |
+| Users.CrystalCave | Text | JSON `{ day, open: { case: { icon, label } } }` |
+| Users.WinterPot | Text | JSON `{ at }` ou vide |
+| Users.RinkDay / RinkWins | Text / Numeric | JSON `{ day, race }` / courses gagnees |
+| Users.Pajama | Text | JSON `{ until, pets, claimed? }` |
+| Users.Knit | Text | JSON `{ wool, day, sweaters: { compagnon: { c, p } } }` |
+
+AppSettings `cool-mammoth` : mammouth de la semaine `{ week, goal, total, by, parts }`. Chiffres : reglage `CoolPlus`.
+
+### Bibliotheque d'Aventures (2026-12-18, colonnes creees au demarrage par `api/src/native/adventures.js`)
+
+| Table.Colonne           | Type | Notes |
+|-------------------------|------|-------|
+| Cards.CombatStats       | Text | JSON `{ cost, atk, def, passive?, active? }` regle par un admin ; vide = stats automatiques (rarete + id) |
+| Cards.CombatTags        | Text | tags separes par des virgules (ex. `iris, tech` : bonus du livre I.R.I.S) |
+| Users.AdventureProgress | Text | JSON `{ unlocked: [bookId], books: { [bookId]: { completedChapters, rewardClaimed, wins, losses, best } } }` |
+| Users.AdventureDecks    | Text | JSON `[{ id, name, cards: [cardId], updatedAt }]` |
+| Users.AdventureBattle   | Text | combat en cours `{ id, bookId, chapterId, deckId, setup, startedAt }` (setup = graine + decks figes, rejoue par le serveur) |
+
+Extension `aventures` (inactive) et cartes promo des livres (`promo_iris_001` -> AppSettings `adventureRewardCards`) creees au demarrage. Livres, cartes des boss, regles et date d'ouverture : reglages `AdventureBooks`, `AdventureCards`, `AdventureRules`, `AdventureSchedule`. Edites dans Admin > Contenu (editeur visuel, route `admin-adventures`). Livre `hidden` = brouillon (admins et compte test). Champs image (`coverImage`, `bossPortrait`, `imageId` d'une carte de boss) : id de piece jointe ou adresse ; ids des images envoyees depuis l'editeur listes dans AppSettings `adventureMedia`. Cartes promo creees dans l'editeur : ligne Cards de l'extension `aventures`, IsPromo.
+
 ### Artists (2026-10-30, creee au demarrage par `api/src/native/artists.js`)
 
 Fiches de la page publique `artistes.html` (onglet Artistes d'admin-db.html).

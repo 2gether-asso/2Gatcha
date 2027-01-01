@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="css/seasons.css" />
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/vacation.css" />
+  <link rel="stylesheet" href="css/adventures.css" />
   <link rel="stylesheet" href="css/admin.css" />
   <link rel="stylesheet" href="css/skins.css" />
 </head>
@@ -324,6 +325,36 @@
               </form>
             </section>
 
+            <section class="adm-card" id="adventures-admin">
+              <header class="adm-card-head"><h2>&#128214; Bibliothèque d'Aventures</h2><p>Mode Histoire PvE (page <code>bibliotheque.html</code>). Tout se crée ici : <strong>livres</strong> (couverture, thème, bonus, pouvoir du joueur, carte promo), <strong>chapitres et boss</strong> (PV, pouvoir, répliques, deck), <strong>cartes des boss</strong>, <strong>règles</strong> et date d'ouverture, et les <strong>stats de combat</strong> des cartes des joueurs. Un livre en <em>brouillon</em> n'est visible que des admins et du compte test : on peut le jouer pour le tester avant de le publier.</p></header>
+              <div class="cz-bets adv-admin-tabs" role="tablist">
+                <button type="button" class="cz-bet on active" data-adv-tab="overview">Vue d'ensemble</button>
+                <button type="button" class="cz-bet" data-adv-tab="books">&#128218; Livres</button>
+                <button type="button" class="cz-bet" data-adv-tab="boss">&#128126; Cartes des boss</button>
+                <button type="button" class="cz-bet" data-adv-tab="rules">&#9881;&#65039; Règles &amp; ouverture</button>
+                <button type="button" class="cz-bet" data-adv-tab="cards">&#127183; Cartes des joueurs</button>
+              </div>
+              <div class="adv-admin-pane" data-adv-pane="overview">
+                <div id="adv-admin-overview"><p class="muted">Chargement…</p></div>
+                <form id="adv-admin-reset" class="admin-form">
+                  <label>Remettre à zéro la progression d'un joueur (id) <input type="number" id="adv-admin-user" min="1" required /></label>
+                  <button type="submit" class="btn-ghost">Remettre à zéro</button>
+                </form>
+              </div>
+              <div class="adv-admin-pane" data-adv-pane="books" hidden><div id="adv-admin-books"><p class="muted">Chargement…</p></div></div>
+              <div class="adv-admin-pane" data-adv-pane="boss" hidden><div id="adv-admin-boss"><p class="muted">Chargement…</p></div></div>
+              <div class="adv-admin-pane" data-adv-pane="rules" hidden><div id="adv-admin-rules"><p class="muted">Chargement…</p></div></div>
+              <div class="adv-admin-pane" data-adv-pane="cards" hidden>
+                <p class="muted">Stats de combat des cartes de la communauté. Une carte jamais réglée a des stats automatiques tirées de sa rareté. Les tags servent aux bonus des livres (ex. #iris).</p>
+                <div class="adv-admin-cards">
+                  <input type="search" id="adv-admin-q" placeholder="Chercher une carte (nom, artiste, #tag)…" aria-label="Chercher une carte" />
+                  <label class="adv-admin-only"><input type="checkbox" id="adv-admin-custom" /> Seulement les cartes réglées</label>
+                  <div id="adv-admin-list" class="adv-admin-list"></div>
+                  <div id="adv-admin-edit" class="adv-admin-edit" hidden></div>
+                </div>
+              </div>
+            </section>
+
             <section class="adm-card" id="cosmetics-admin">
               <header class="adm-card-head"><h2>&#127912; Cosmétiques</h2><p>Titres, cadres d'avatar et couleurs de pseudo vendus en boutique. Un cadre ou une couleur peut avoir son propre style (couleurs, halo, animation), visible tout de suite sur le site. Supprimer un objet déjà possédé le retire seulement de la vente. Onglet <strong>Secrets</strong> : tout ce qui se gagne hors boutique (codes secrets, secrets du site, salle interdite, prestige, modes…) — nom, description et style modifiables, le nouveau nom s'applique aussi à ceux qui l'ont déjà.</p></header>
               <div class="cz-bets"><button type="button" class="cz-bet on active" data-cosm-filter="all">Tous</button><button type="button" class="cz-bet" data-cosm-filter="title">Titres</button><button type="button" class="cz-bet" data-cosm-filter="frame">Cadres</button><button type="button" class="cz-bet" data-cosm-filter="color">Couleurs</button><button type="button" class="cz-bet" data-cosm-filter="secret">&#128274; Secrets</button><button type="button" class="btn-ghost" id="cosm-new">+ Nouveau</button></div>
@@ -577,6 +608,9 @@
   <script src="js/admin.js"></script>
   <script src="js/admin-events.js"></script>
   <script src="js/admin-cosmetics.js"></script>
+  <script src="js/adventure-engine.js"></script>
+  <script src="js/adventure-battle.js"></script>
+  <script src="js/admin-adventures.js"></script>
   <script src="js/admin-rewards.js"></script>
   <script src="js/admin-player.js"></script>
   <script src="js/admin-explorer.js"></script>

@@ -38,6 +38,7 @@
 //   cooking.js  cuisine du village (plats a bonus temporaires)
 //   walk.js     promenade quotidienne des compagnons
 //   feedback.js avis des joueurs envoyes a GlitchTip (niveau Information)
+//   adventures.js Bibliotheque d'Aventures (combats PvE au tour par tour, 2026-12-18)
 // Chaque module expose `routes` ({ 'METHODE chemin': handler }) et, au
 // besoin, `schema` (tables/colonnes creees au demarrage) et `afterWorkflow`.
 // Un handler recoit { store, body, query } et renvoie { status, json }.
@@ -155,8 +156,10 @@ import * as walk from './walk.js';
 import * as legacy from './legacy.js';
 import * as modex from './modex.js';
 import * as hardplus from './hardplus.js';
+import * as coolplus from './coolplus.js';
 import * as bait from './bait.js';
 import * as advent from './advent.js';
+import * as adventures from './adventures.js';
 import { isTestUser } from './testuser.js';
 import { currentContext } from './context.js';
 import * as treasure from './treasure.js';
@@ -165,9 +168,9 @@ import { setting } from './settings.js';
 
 const MODULES = [settings, auth, discordProfile, pity, sets, collectionV2, adminV2, matches, streak, events, boss, economy, push, chests, duplicates, seasons, fishing, unique, personalVault, levels, skills,
   challenges, achievements, cosmetics, rules, social, garden, communityDig, simulator,
-  talents, feed, progression, daily, market, boosts, insights, shop, inflation, treasure, accountPrestige, balance, upgrades, ledger, presets, comfort, rendezvous, modeperks, machine, machineDaily, features, modeextras, seasonal, editions, modefun, vacation, health, moderules, chaosvote, draft, skytree, aquarium, cat, digdepth, guildworks, visuals, guildchest, guessgame, expedition2, testaccount, starter, museum, seasonquests, story, surprise, patchnotes, timers, ripen, phantom, lottery, wanted, halloffame, teams, duo, bingo, cards, dino, discoveries, forbidden, slots, stones, secrets, forbiddenRep, forbiddenTourney, forbiddenSeals, pets, archeo, casino, rewards, playeradmin, discord, explorer, audit, artists, cooking, walk, feedback, legacy, metiers, companions, modex, hardplus, bait, advent];
+  talents, feed, progression, daily, market, boosts, insights, shop, inflation, treasure, accountPrestige, balance, upgrades, ledger, presets, comfort, rendezvous, modeperks, machine, machineDaily, features, modeextras, seasonal, editions, modefun, vacation, health, moderules, chaosvote, draft, skytree, aquarium, cat, digdepth, guildworks, visuals, guildchest, guessgame, expedition2, testaccount, starter, museum, seasonquests, story, surprise, patchnotes, timers, ripen, phantom, lottery, wanted, halloffame, teams, duo, bingo, cards, dino, discoveries, forbidden, slots, stones, secrets, forbiddenRep, forbiddenTourney, forbiddenSeals, pets, archeo, casino, rewards, playeradmin, discord, explorer, audit, artists, cooking, walk, feedback, legacy, metiers, companions, modex, hardplus, coolplus, bait, advent, adventures];
 // Abonnes du bus d'activite (voir activity.js).
-const SUBSCRIBERS = [challenges, achievements, progression, daily, comfort, modeperks, modeextras, seasonal, phantom, teams, bingo, cards, modefun, vacation, starter, seasonquests, story, cooking, metiers, hardplus, machineDaily];
+const SUBSCRIBERS = [challenges, achievements, progression, daily, comfort, modeperks, modeextras, seasonal, phantom, teams, bingo, cards, modefun, vacation, starter, seasonquests, story, cooking, metiers, hardplus, coolplus, machineDaily];
 // La page Admin > Difficultes affiche aussi les fonctionnalites fermees par mode.
 moderules.useFeatures(features);
 // XP doublee pendant l'action du jour (daily.js).
@@ -199,6 +202,7 @@ export function createNative({ store, withLock, captureError = () => {}, workflo
   garden.init({ store });
   archeo.init({ store });
   cosmetics.init({ store });
+  adventures.init({ store });
   Object.assign(currentContext(), { source: null, actor: null });
 
   // Contexte de la requete en cours (propre a chaque requete, voir

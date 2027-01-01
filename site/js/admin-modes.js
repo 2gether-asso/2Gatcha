@@ -100,7 +100,7 @@
           <button type="button" class="amr-toggle" data-open="${m.key}" aria-expanded="${expanded}">
             <span class="amr-mode-icon" aria-hidden="true">${m.icon}</span>
             <span class="amr-mode-title"><strong>${esc(m.label)}</strong>${m.current ? ' <span class="amr-current">mode en cours</span>' : ""}<small>${esc(m.desc)}</small></span>
-            <span class="amr-count">${on} / ${m.rules.length} règles actives</span>
+            <span class="amr-count">${(m.conflicts || []).length ? `⚠️ ${m.conflicts.length} à ouvrir · ` : ""}${on} / ${m.rules.length} règles actives</span>
           </button>
           <div class="amr-mode-actions">
             <button type="button" class="btn-ghost" data-bulk="${m.key}" data-on="1">Tout activer</button>
@@ -111,6 +111,7 @@
           </div>
         </header>
         <div class="amr-mode-body" ${expanded ? "" : "hidden"}>
+          ${(m.conflicts || []).length ? `<div class="amr-conflict" role="status"><strong>⚠️ Des règles actives ne sont pas jouables dans ce mode :</strong><ul>${m.conflicts.map((c) => `<li>${c.icon} <strong>${esc(c.label)}</strong> est fermé : ${c.rules.map(esc).join(", ")}</li>`).join("")}</ul><button type="button" class="btn" data-open-needs="${m.key}">Ouvrir ce qu'il faut en ${esc(m.label)}</button></div>` : ""}
           <ul class="amr-rules">${m.rules.map(ruleRow).join("")}</ul>
           <div class="amr-extra">
             <details>
@@ -190,6 +191,8 @@
         if (ovb.hasAttribute("data-ov-reset")) return ovCall({ action: "override-reset", mode, key }, "Valeur d'origine rétablie.");
         if (ovb.hasAttribute("data-ov-drop")) return ovCall({ action: "override-set", mode, key, value: null }, "Ce mode ne touche plus à ce réglage.");
       }
+      const need = e.target.closest("[data-open-needs]");
+      if (need) { open = need.dataset.openNeeds; call("open-needs", { mode: open }, "C'est ouvert : toutes les règles actives de ce mode sont jouables."); return; }
       const ev = e.target.closest("[data-everywhere]");
       if (ev) {
         const m = state.modes.find((x) => x.key === ev.dataset.everywhere);

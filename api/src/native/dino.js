@@ -1037,6 +1037,17 @@ function announce(store, user, d, verb) {
   addFeed(store, { userId: user.id, kind: 'dino', icon: d.shiny || d.color ? '🌈' : '🦖', text: `${verb} un dinosaure${special} : ${d.name} le ${speciesLabel(d)} !` });
 }
 
+// Patinoire (mode Cool, coolplus.js) : un dino vivant au depart (le bonheur aide un peu).
+export function rinkRunner(user, d) {
+  const v = live(d, now(), decorK(user));
+  return v.dead ? null : { id: d.id, name: d.name, happy: Math.round(v.happy), speed: 0.85 + v.happy * 0.003 };
+}
+// La glisse rend heureux : +10 de bonheur. Champs a ecrire.
+export function rinkTreat(user, id) {
+  const t = now();
+  return { Dinos: JSON.stringify(dinosOf(user).map((d) => { if (d.id !== id) return d; const s = settle(user, d, t); return s.deadAt ? s : { ...s, happy: Math.min(100, s.happy + 10) }; })) };
+}
+
 export const routes = { 'POST dino': handleDino };
 // Especes (musee du coffre-fort, museum.js).
 export { SPECIES as DINO_SPECIES };

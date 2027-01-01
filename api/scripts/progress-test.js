@@ -2076,7 +2076,7 @@ await test('regles par difficulte : registre, admin (activer, desactiver, par mo
   assert.equal(call('POST', 'admin-mode-rules', { body: { discordId: 'x' } }).status, 403);
   let st = call('POST', 'admin-mode-rules', { body: { discordId: ADMIN } }).json;
   assert.deepEqual(st.modes.map((m) => m.key), ['cool', 'chill', 'medium', 'hard', 'chaos']);
-  assert.equal(st.modes.reduce((n, m) => n + m.rules.filter((r) => r.isNew).length, 0), 80);
+  assert.equal(st.modes.reduce((n, m) => n + m.rules.filter((r) => r.isNew).length, 0), 99);
   assert.ok(st.modes.every((m) => m.presets.length > 0));
   applyMode('cool');
   assert.equal(moderules.ruleOn(store, 'cool.fishNoEmpty'), true);
@@ -2100,6 +2100,13 @@ await test('regles par difficulte : registre, admin (activer, desactiver, par mo
   call('POST', 'admin-mode-rules', { body: { discordId: ADMIN, action: 'set', key: 'medium.edition', on: false } });
   assert.equal(editions.activeEdition(store), null);
   call('POST', 'admin-mode-rules', { body: { discordId: ADMIN, action: 'reset' } });
+});
+
+await test('mode Cool : chaque regle a un lien vers une page du jeu (pas Mode du moment)', () => {
+  applyMode('cool');
+  const cool = call('GET', 'mode-rules', {}).json.rules.filter((r) => r.key.startsWith('cool.'));
+  assert.ok(cool.length >= 11);
+  for (const r of cool) assert.ok(r.url && !r.url.startsWith('mode.html'), r.key);
 });
 
 await test('mode Cool : boite a souhaits garantie en 10 boosters, atelier gratuit, seconde chance, vacances des dinos', () => {

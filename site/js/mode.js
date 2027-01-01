@@ -7,11 +7,10 @@
   const FIN = { normal: "Normal", holo: "Holo", gold: "Doré", ghost: "Ghost", diamond: "Diamant", rainbow: "Arc-en-ciel" };
   const QUA = { damaged: "Usé", worn: "Abîmé", good: "Bon état", mint: "Parfait état" };
   const KIND = { bonus: "Bonus", malus: "Malus", extra: "Exclusivité" };
-  const serial = fmtSerial; // core.js
   const fmtH = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
   const nowS = () => Math.floor(Date.now() / 1000);
   let goal = null;
-  let rules = null, extra = null, draftSt = null, voteSt = null, collection = null, users = null;
+  let rules = null, extra = null, draftSt = null, voteSt = null;
   let draftTimer = null;
 
   // Petite carte (image + nom + rarete).
@@ -25,15 +24,6 @@
     </div>`;
   }
   const block = (id, icon, title, body, cls = "") => `<section class="md-block ${cls}" id="md-${id}"><h2>${icon} ${title}</h2>${body}</section>`;
-  const copyLabel = (c) => [serial(c.serialNumber), FIN[c.finish] || "", QUA[c.quality] || "", c.edition && EDITIONS[c.edition] ? EDITIONS[c.edition].icon + " " + EDITIONS[c.edition].label : ""].filter(Boolean).join(" · ");
-
-  async function ensureCollection() {
-    if (collection) return collection;
-    const c = await API.getCollection(Session.userId);
-    const byId = new Map((c.cards || []).map((x) => [x.cardId, x]));
-    collection = (c.owned || []).flatMap((o) => (o.copies || []).map((cp) => ({ ...cp, card: byId.get(o.cardId), edition: (c.editionPulls || {})[cp.pullId] || "" }))).filter((x) => x.card);
-    return collection;
-  }
 
   // ---------------------------------------------------------------- rendu
   function renderRules() {
@@ -63,24 +53,7 @@
         ${c.owned ? "<p>Elle est déjà dans ta collection.</p>" : `<p>Elle ne sort pas des boosters. Pour l'avoir :</p><ol>${step(goal.mine > 0, `participe à l'objectif commun de la semaine (ta part : ${goal.mine} ${esc(goal.unit)})`)}${step(goal.reached, `le serveur atteint l'objectif (${goal.progress} / ${goal.target})`)}${step(goal.claimed, "récupère ta part : la carte est donnée avec, une fois par joueur")}</ol>`}
         <a class="md-go" href="communaute.html#ensemble">Voir l'objectif commun &rarr;</a></div></div>`));
     }
-    if (x.wishbox) {
-      const w = x.wishbox;
-      out.push(block("wishbox", "🎀", "Boîte à souhaits", w.set
-        ? `<div class="md-row">${mini(w.card, w.done ? "reçue ✅" : `dans les ${w.left} prochains boosters`)}<p>${w.done ? "Ton souhait de la semaine est exaucé ! Reviens lundi pour en faire un autre." : `Elle tombera forcément dans un des <strong>${w.left}</strong> prochains boosters que tu ouvres.`}</p></div>`
-        : w.wishlist.length ? `<p>Choisis une carte de ta liste de souhaits : elle tombera dans un de tes 10 prochains boosters. Une fois par semaine.</p><div class="md-grid">${w.wishlist.map((c) => `<button type="button" class="md-pick" data-wish="${c.cardId}">${mini(c)}</button>`).join("")}</div>`
-          : `<p class="muted">Ta liste de souhaits est vide : ajoute des cartes depuis ta <a href="collection.html">collection</a> (étoile ⭐).</p>`));
-    }
-    if (x.freeRepair) {
-      out.push(block("repair", "🧰", "Atelier gratuit", x.freeRepair.available
-        ? `<p>Une restauration offerte aujourd'hui : un exemplaire gagne un cran d'état, sans rien sacrifier.</p><div class="md-form"><select id="md-repair-select"><option value="">Chargement…</option></select><button type="button" class="btn" id="md-repair-btn">Restaurer</button></div>`
-        : `<p class="muted">Déjà utilisé aujourd'hui : reviens demain.</p>`));
-    }
-    if (x.secondChance) {
-      const s = x.secondChance;
-      out.push(block("second", "🔁", "Seconde chance", !s.available ? `<p class="muted">Déjà utilisée aujourd'hui.</p>` : s.cards.length
-        ? `<p>Relance une carte de ton dernier booster : même rareté, même finition, même état, carte différente.</p><div class="md-grid">${s.cards.map((c) => `<button type="button" class="md-pick" data-second="${c.pullId}">${mini(c, copyLabel(c))}</button>`).join("")}</div>`
-        : `<p class="muted">Ouvre un booster : tu pourras relancer une de ses cartes pendant 24 h.</p>`));
-    }
+    // Cool (boite a souhaits, atelier gratuit, seconde chance) : dans les pages du jeu depuis le 1er janvier 2027 (cool-ui.js).
     if (x.garden) {
       const g = x.garden;
       const wait = g.nextWaterAt - nowS();
@@ -114,7 +87,6 @@
     }
     if (draftSt) out.push(renderDraft());
     document.getElementById("md-widgets").innerHTML = out.join("");
-    fillForms();
   }
 
   function renderDraft() {
@@ -135,14 +107,6 @@
     } else return "";
     if (d.recent && d.recent.length && !cur) body += `<details><summary>Mes derniers drafts</summary><ul class="md-list">${d.recent.map((r) => `<li>${r.players.map((p) => esc(p.pseudo)).join(", ")} : ${r.pool.filter((p) => p.mine).map((p) => esc(p.card?.name || "?")).join(", ")}</li>`).join("")}</ul></details>`;
     return block("draft", "🃏", "Draft", body);
-  }
-
-  async function fillForms() {
-    const sel = document.getElementById("md-repair-select");
-    if (sel) {
-      const list = (await ensureCollection().catch(() => [])).filter((c) => c.quality !== "mint").sort((a, b) => (b.card.rarity?.sortOrder || 0) - (a.card.rarity?.sortOrder || 0));
-      sel.innerHTML = list.length ? list.map((c) => `<option value="${c.pullId}">${esc(c.card.name)} ${esc(copyLabel(c))}</option>`).join("") : '<option value="">Aucune carte à restaurer</option>';
-    }
   }
 
   // ---------------------------------------------------------------- donnees
@@ -205,13 +169,12 @@
     try {
       const r = await API.modeExtra(Session.userId, action, params);
       if (done) done(r);
-      collection = null;
       await load();
       if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
     } catch (e) {
       if (e.code !== "edition_kept") Toast.error(friendlyError(e)); else Toast.info(friendlyError(e));
       // Ecran en retard (carte deja purifiee ailleurs, GlitchTip #119) : on relit.
-      if (API.STALE_ERRORS && API.STALE_ERRORS.has(e.code)) { collection = null; load(); }
+      if (API.STALE_ERRORS && API.STALE_ERRORS.has(e.code)) load();
     }
   }
 
@@ -221,14 +184,7 @@
     document.getElementById("md-widgets").addEventListener("click", async (e) => {
       const t = e.target.closest("button");
       if (!t || t.disabled) return;
-      if (t.dataset.wish) {
-        if (await Confirm.show("Choisir cette carte pour ta boîte à souhaits de la semaine ? Tu ne pourras plus en changer.", { title: "Boîte à souhaits", confirmText: "Choisir" })) act("wishbox", { cardId: Number(t.dataset.wish) }, () => Toast.success("🎀 Souhait enregistré !"));
-      } else if (t.id === "md-repair-btn") {
-        const id = Number(document.getElementById("md-repair-select").value);
-        if (id) act("free-repair", { pullId: id }, (r) => Toast.success(`🧰 ${QUA[r.from]} → ${QUA[r.to]} !`));
-      } else if (t.dataset.second) {
-        if (await Confirm.show("Relancer cette carte ? Elle sera remplacée par une autre carte de même rareté (finition et état conservés).", { title: "Seconde chance", confirmText: "Relancer" })) act("second-chance", { pullId: Number(t.dataset.second) }, (r) => Toast.success(`🔁 ${esc(r.from || "")} devient <strong>${esc(r.card.name)}</strong> !`));
-      } else if (t.id === "md-water-btn") {
+      if (t.id === "md-water-btn") {
         act("garden-water", {}, (r) => Toast.success(r.harvest ? "🌻 Le jardin a fleuri ! Récolte partagée." : "💧 Arrosé, merci !"));
       } else if (t.id === "md-quest-btn") {
         act("quest-claim", {}, (r) => Toast.success(r.reward.boosters ? `🗺️ Quête terminée : +${r.reward.boosters} boosters et le titre « ${r.reward.title} » !` : `🗺️ Étape terminée : +${r.reward.dust} ✨`));

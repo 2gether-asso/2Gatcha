@@ -8,7 +8,7 @@
 
 (function () {
   const esc = escHtml;
-  const UPDATED = "9 décembre 2026";
+  const UPDATED = "1er janvier 2027";
 
   // ---------------------------------------------------------------- contenu
   // {{Cle}} : valeur actuelle du reglage ; {{RULES}}, {{CLOSED}}, {{SETTINGS}} : blocs generes.
@@ -391,7 +391,7 @@
       <p><strong>Bon retour</strong> : la fenêtre de retour affiche en tête un bandeau « Nouveau booster : … vient de sortir ! » (lien vers l'ouverture) pour chaque extension activée pendant l'absence. La date de sortie (Extensions.ReleasedAt) se pose toute seule quand l'extension devient active ; au premier démarrage, les extensions existantes sont marquées anciennes.</p>
       <p><strong>Page Mode du moment</strong> (mode.html) : règles, bonus et quêtes du mode actuel ; accessible par le menu Jouer et par un raccourci dans le bloc « Aujourd'hui » de l'accueil.</p>
       <p><strong>Cinématique de changement de mode</strong> : à sa première visite après un changement de difficulté, chaque joueur connecté voit l'écran partir de la couleur de l'ancien mode, puis le nouveau skin s'ouvrir en cercle avec ses particules (flocons, lucioles, étoiles, braises ou pixels). Ensuite apparaissent le nom du mode lettre par lettre dans sa police et ses couleurs, une phrase d'accroche et ses principales règles actives (6 au plus, puis « + N autres »), ainsi que la carte exclusive du mode s'il y en a une. Elle propose « Voir le mode du moment » et « C'est parti ! ». Un clic accélère l'intro, un second ferme ; jamais de fermeture automatique, et elle n'est jouée qu'une fois par changement. Prévisualisable dans Admin &rarr; Prévisualiser les animations.</p>
-      <p>Chaque règle ci-dessous ne joue que dans son mode et peut être coupée dans <strong>Admin &rarr; Difficultés</strong> (✅ active, ⛔ désactivée). Toutes les exclusivités interactives sont regroupées pour les joueurs sur la page <strong>Mode du moment</strong>.</p>
+      <p>Chaque règle ci-dessous ne joue que dans son mode et peut être coupée dans <strong>Admin &rarr; Difficultés</strong> (✅ active, ⛔ désactivée). La page <strong>Mode du moment</strong> liste les règles actives avec un lien « Y aller ». Les exclusivités du Cool (js/cool-ui.js), du Chill (js/vacation-ui.js) et du Hard (js/hard-ui.js) se jouent dans les pages du jeu ; celles du Medium (bourse, draft, quête) et du Chaos, ainsi que le jardin partagé du Chill, restent sur cette page.</p>
       {{RULES}}
       <h3>Détails des règles historiques</h3>
       <ul>
@@ -422,6 +422,7 @@
       </ul>
       <h3>Détails des exclusivités</h3>
       <ul>
+        <li><strong>Le Cool dans les pages du jeu</strong> (1er janvier 2027, js/cool-ui.js, css/cool.css) : accueil (#fraicheur), carnet de fraîcheur avec ce qui reste à utiliser ; Ouvrir, seconde chance et rappel du souhait ; Collection, boîte à souhaits (Classeur), atelier gratuit (Qualité) et décrafts annulables (Décrafter) ; Jeux, rappel du bonus sur la fouille, la pêche, le jardin et les dinos ; Échanges, mention « aucune taxe ». Chaque bloc suit l'interrupteur de sa règle, y compris quand elle joue dans un autre mode. Aucune valeur de jeu n'a changé.</li>
         <li><strong>Boîte à souhaits</strong> (Cool) : une carte de la liste de souhaits par semaine, remplace la carte la moins rare d'un des 10 boosters suivants (chance 1/n restant, garantie au 10e).</li>
         <li><strong>Atelier gratuit / Seconde chance</strong> (Cool) : une fois par jour chacun ; la seconde chance ne vise qu'une carte du dernier booster de moins de 24 h et garde finition, état et édition.</li>
         <li><strong>Vacances des dinos</strong> (Cool) : jauges figées, délai de ponte et d'éclosion divisés par 2 ; au début et à la fin, tous les dinos sont « figés » pour ne rien compter en retard.</li>
@@ -519,6 +520,31 @@
         <li><strong>🪤 Piège à voleur</strong> (hard.trap ; Users.HardTrapUntil) : trapEmber (1) pierre, trapDays (3) jours. Le prochain larcin contre le joueur échoue (la clé du voleur est dépensée), le voleur paie trapFine (100) ✨ au plus à la victime, le piège est consommé.</li>
       </ul>
       <p>Larcin (modefun.js), ordre des effets : clé dépensée → piège → réussite = 35 % + avis de recherche (+15 %) - garde (-15 %) + nuit (+10 %) → si réussi : vol, bonus de nuit, une vie en moins pour la victime.</p>
+      <h3>Cool, deuxième vague (1er janvier 2027, coolplus.js)</h3>
+      <p>19 règles de plus, une par interrupteur dans Admin &rarr; Difficultés, route POST cool-plus, affichage js/cool-plus.js dans les pages du jeu. Tous les chiffres sont dans le réglage JSON <strong>CoolPlus</strong> (groupe « Modes ») ; valeurs par défaut entre parenthèses. Aucune règle ne retire quoi que ce soit au joueur. Ce qui est en cours (congélateur, cire, pot de la serre, soirée pyjama, carte dégelée) se termine et se récupère aussi après le Cool. Les jours et semaines sont à l'heure de Paris.</p>
+      <ul>
+        <li><strong>🧸 Booster douillet</strong> (cool.cozyPack ; pity.js, Users.CozyDay) : le premier booster du jour contenant des doublons les échange contre des cartes manquantes de l'extension, de <strong>même rareté</strong>. Rareté déjà complète : le doublon reste. Rien n'est consommé si aucune carte n'a été échangée.</li>
+        <li><strong>🧊 Carte sous la glace</strong> (cool.iceCard ; Users.IceCard) : une carte manquante par semaine, de rareté iceRarities (rare, épique), tirée selon le poids des raretés. Dégelée après iceBoosters (20) boosters, nom et rareté cachés avant. Reçue en Parfait état. Un bloc non terminé est gardé la semaine suivante.</li>
+        <li><strong>🌨️ Météo des boosters</strong> (cool.boosterWeather) : une extension active par jour, la même pour tous ; chaque carte sans édition a snowChance (2 %) de sortir Givrée, en plus de cool.edition.</li>
+        <li><strong>🥶 Congélateur</strong> (cool.freezer ; Users.Freezer) : freezerSlots (3) doublons libres pendant freezerDays (3) jours ; l'un d'eux devient Givré, les autres sont gardés. Un exemplaire échangé ou décrafté entre-temps sort du tirage.</li>
+        <li><strong>🕯️ Cire de soin</strong> (cool.wax ; Users.CareWax) : +1 cran d'état tous les waxDays (7) jours, jusqu'au Parfait état. Calculé à la visite, avec rattrapage.</li>
+        <li><strong>🔮 Boule à neige</strong> (cool.snowglobe ; Users.SnowGlobe) : une carte et un décor exposés sur le profil public (reste visible après le mode, tant que la carte est possédée).</li>
+        <li><strong>🎣 Pêche sur glace</strong> (cool.iceFishing ; Users.IceFish, PolarBook) : iceFishRounds (3) essais par jour, sans vers. L'ombre traverse 5 cases, il faut deviner la sixième (jamais envoyée au site). Pile dessus : omble à givrefin ; à côté : capelan, omble ou morue ; loin : capelan. 8 à 60 ✨ et un poisson pour Moka. Les 5 espèces : polarBookDust (150) ✨ et titre « Seigneur de la banquise ».</li>
+        <li><strong>💎 Grotte de cristal</strong> (cool.crystalCave ; Users.CrystalCave) : 16 cases, caveHits (6) coups par jour, aucune vide : 6 à 18 ✨, minéral, vers ou os. Une géode par jour : une clé et 50 ✨.</li>
+        <li><strong>🦣 Mammouth congelé</strong> (cool.mammoth ; AppSettings cool-mammoth) : par semaine, objectif = max(mammothMin 150, mammothPerPlayer 80 × joueurs venus ces 7 derniers jours), figé au premier point. Une case creusée à la fouille = 1 point, un chalumeau par jour = torchPoints (10). Quatre parties : mammothDust (40) ✨ à chacun de ceux qui ont aidé ; à la fin, un crâne de dino et le titre « Ami du mammouth ». Le compte test ne compte pas.</li>
+        <li><strong>🪴 Serre d'hiver</strong> (cool.winterGreenhouse ; Users.WinterPot) : une parcelle à part, potCost (30) ✨, potHours (12) h, 2 à 3 fleurs de givre (ingrédient « frost »). Recettes : Sorbet aux fleurs de givre (compagnons, 2 h) et Velouté des neiges (tous les bonus, 1 h 30). Hors commandes du jour et hors cadre Grand chef.</li>
+        <li><strong>☕ Chocolat chaud</strong> (cool.hotChocolate ; Users.ChocoDay) : un par jour, chocoHours (1) h du bonus choisi (jardin, pêche, archéologie, compagnons), doublé avec une fleur de givre. Respecte CookMaxHours.</li>
+        <li><strong>🍲 Cuisson sans échec</strong> (cool.noFailCook ; cooking.js) : un plat raté devient une soupe du jour de qualité Correct qui garde l'effet de sa recette ; un mélange inconnu donne 1 h d'un bonus au hasard. Une soupe ne remplit pas une commande.</li>
+        <li><strong>⛸️ Patinoire des dinos</strong> (cool.iceRink ; Users.RinkDay, RinkWins) : une course par jour contre des dinos d'autres joueurs (qui n'y perdent et n'y gagnent rien) ou du village. rinkDust (40, 30, 25, 20) ✨ selon la place, +10 de bonheur. 5 victoires : titre « Étoile de la patinoire ».</li>
+        <li><strong>🥚 Nurserie</strong> (cool.nursery ; Users.NurseDay, champ warmed de l'œuf) : un œuf d'un autre joueur par jour, 3 couvées au plus par œuf ; éclosion avancée de nurseryHours (2) h, nurseryDust (20) ✨ pour chacun.</li>
+        <li><strong>🌙 Soirée pyjama</strong> (cool.pajama ; Users.Pajama) : de pajamaFrom (19) h à 4 h, les compagnons qui ne sont pas en mission dorment pajamaHours (8) h sans cesser leur travail. Réveil : +pajamaLove (5) d'affection et 15 XP chacun, un souvenir.</li>
+        <li><strong>🧶 Pulls tricotés</strong> (cool.knitwear ; Users.Knit) : woolPerDay (3) pelotes par jour, sweaterWool (6) par pull. +sweaterLove (10) d'affection au premier pull de chaque compagnon seulement. Tous habillés (5 au moins) : titre « Doigts de laine ».</li>
+        <li><strong>🛋️ Journée sans pression</strong> (cool.oneButton) : bouton de l'accueil qui récupère tout ce que liste le centre des récompenses (shell.js, RewardsCenter), y compris les récompenses du Cool.</li>
+        <li><strong>🔥 Coin du feu</strong> (cool.fireside ; feu.html, js/fireside.js) : diaporama des 30 plus belles cartes du joueur, crépitement généré par le navigateur, coupé par défaut.</li>
+        <li><strong>🌌 Aurore boréale</strong> (cool.aurora ; Users.AuroraDay) : un soir sur auroraEvery (3), tiré du jour, à auroraHour (20) h pendant auroraHours (3) h : ciel du site, bandeau et auroraDust (60) ✨.</li>
+      </ul>
+      <h3>Règles actives mais pas jouables</h3>
+      <p>Certaines règles ont besoin d'un jeu ouvert (la pêche sur glace, de la pêche) ou d'un réglage général (cuisine, compagnons, promenade). Par défaut, aucun mode n'a de conflit. Si l'admin ferme un jeu dont une règle active a besoin, Admin &rarr; Difficultés affiche « ⚠️ à ouvrir » sur le mode, avec la liste et le bouton « Ouvrir ce qu'il faut ». En attendant, ces règles ne sont plus annoncées aux joueurs. Correspondances : NEEDS dans moderules.js.</p>
       <h3>Fonctionnalités fermées selon le mode</h3>
       <p>Matrice modifiable dans Admin &rarr; Économie. Fermée = masquée sur le site et refusée par l'API, sans aucun rappel : ni pastille dans le résumé des jeux ni sur le menu Jeux, ni étape dans la session rapide, ni notification push. Exception : une expédition partie avant la fermeture se récupère quand même (pastille « Expédition rentrée : récupérer » dans le résumé des jeux, session rapide, push), mais on ne peut pas en relancer.</p>
       {{CLOSED}}` },
@@ -656,6 +682,52 @@
         <li><strong>Corrigé le 21 octobre</strong> : les compteurs d'énergie de fouille et de pêche se figeaient quand l'onglet était en arrière-plan (le navigateur y espace les minuteries) et la jauge se rechargeait trop tard. Le décompte est désormais calculé depuis l'heure d'arrivée du prochain point, l'énergie (et la carte des jeux) est relue au retour sur l'onglet, et la fouille affiche aussi « +1 dans … » quand il reste de l'énergie. Côté serveur rien ne change : l'énergie a toujours été rechargée correctement.</li>
         <li><strong>Corrigé le même jour</strong> : les cadres des cartes (toutes raretés, dont l'or des légendaires, le feu des mythiques et l'émeraude des uniques) avaient disparu depuis la cinématique des saisons, qui réutilisait le nom de variable de la couleur de rareté ; l'effet glitch d'une carte secrète apparaît maintenant aussi dans la fenêtre de détail en plein écran.</li>
       </ul>` },
+
+    { id: "aventures", icon: "📖", title: "Bibliothèque d'Aventures (mode Histoire PvE)", body: `
+      <p>Page <strong>bibliotheque.html</strong> (menu Jouer ; 18 décembre 2026 ; api adventures.js, moteur partagé site/js/adventure-engine.js, site js/adventures.js, js/adventure-battle.js, css/adventures.css). Réglage général AdventuresEnabled (coupé : l'onglet reste, la page annonce la fermeture). Tous les contenus sont des réglages du groupe « Bibliothèque d'Aventures », éditables visuellement (voir Éditeur plus bas).</p>
+      <h3>Ouverture</h3>
+      <ul>
+        <li>AdventureSchedule.launchAt (par défaut 1er janvier 2027 à 00:00, heure de Paris) : avant, la page montre le <strong>teaser</strong> (étagères enchaînées, dossier « Confidentiel » au titre caviardé, compte à rebours jours/heures/minutes/secondes recalé sur l'heure du serveur). À zéro, la page relit l'état et bascule seule sur la bibliothèque, sans rechargement. Aucun contenu des livres n'est envoyé avant l'ouverture.</li>
+        <li>AdventureSchedule.early : les admins et le compte test jouent avant l'ouverture (bandeau « Avant-première »). Un livre peut avoir sa propre unlockDate (vide = avec la bibliothèque).</li>
+        <li>Livres débloqués notés dans Users.AdventureProgress.unlocked (unlockedAdventures du cahier des charges).</li>
+      </ul>
+      <h3>Livres et chapitres</h3>
+      <ul>
+        <li>AdventureBooks : un livre = { id, title, theme, bonusTag + bonusEffect, rewardCardId, playerPower, chapters }. Chaque chapitre a un boss (nom, emoji ou portrait, PV), un pouvoir à options (if : hand_lt_N, board_lt_N, enemy_units_gte_N, enemy_effects, hurt ; l'IA prend la première option possible), 4 répliques (intro, halfHp, victory, defeat) et un deck d'ids : cartes exclusives (AdventureCards, jamais dans les boosters) ou cartes de la communauté (card:ID).</li>
+        <li>Livre 1 <strong>Les Mystères d'I.R.I.S</strong> (book_iris_01) : L'Intrus du Hall (20 PV, Scan : pioche si moins de 3 cartes en main, sinon 1 dégât au hasard), Alistair (25 PV, Manœuvre : +1/+1 à une de ses cartes), Ophelia B (30 PV, Protocole I.R.I.S : neutralise une carte à effet du joueur, sinon invoque un Drone 1/2 Rempart). Bonus : cartes #iris du joueur +1 DEF. Pouvoir du joueur : Coup de crayon (2 énergie, 1 dégât à la cible ennemie choisie).</li>
+        <li>Chapitres dans l'ordre : le suivant s'ouvre au premier succès du précédent ; on peut rejouer un chapitre vaincu (victoires, défaites et record de tours notés).</li>
+        <li><strong>Récompense</strong> : le dernier chapitre vaincu donne une fois la carte promo du livre (rewardCardId). Les cartes promo_… sont créées au démarrage dans l'extension inactive <strong>Aventures</strong> (IsPromo : jamais tirée, craftée ni échangée), correspondance dans AppSettings adventureRewardCards ; illustration et texte modifiables dans l'éditeur. Annonce dans le fil du serveur. La remise à zéro d'un joueur (Admin &rarr; Contenu) garde la carte acquise : pas de seconde carte.</li>
+      </ul>
+      <h3>Cartes de combat</h3>
+      <ul>
+        <li>Chaque carte a coût (0-8), attaque (0-12), défense (1-15), un effet passif et un effet actif. Cards.CombatStats (JSON) quand un admin les règle (Admin &rarr; Contenu &rarr; Bibliothèque d'Aventures), sinon <strong>stats automatiques</strong> tirées de la rareté et du numéro de la carte (commune coût 1-3, un effet une fois sur deux ; rare 2-4, un effet ; épique 3-5, deux effets ; légendaire 4-6, deux effets plus forts). Tags dans Cards.CombatTags.</li>
+        <li>Passifs : Rempart (taunt), Bouclier (shield, charges), Discrétion (stealth), Siphon (lifesteal), Riposte (thorns), Inspiration (aura_atk, toutes les autres alliées), Récupération (regen, au début du tour allié), Complicité (synergy_artist). Actifs (en arrivant, à sa destruction, en attaquant, début ou fin de tour) : Impact, Onde de choc, Soin, Soutien, Analyse, Surcharge, Renfort, Déploiement (jetons, personnalisables), Verrouillage (gel), Neutralisation.</li>
+        <li>Les stats s'affichent en badges dans les coins (constructeur de decks et combat), pas dans la galerie classique.</li>
+      </ul>
+      <h3>Decks</h3>
+      <ul>
+        <li>AdventureRules : 12 à 15 cartes, 2 exemplaires au plus (1 pour légendaires, uniques et promos), seulement des cartes possédées (exemplaires comptés toutes finitions, coffre compris), revérifiés à chaque combat. maxDecks decks sauvegardés (Users.AdventureDecks). Bouton « Compléter » (courbe de coût visée).</li>
+        <li><strong>Deck de prêt</strong> : seulement pour qui n'a pas de quoi faire un deck légal ; AdventureRules.loanDeck, sinon 7 communes / rares ×2 choisies automatiquement.</li>
+      </ul>
+      <h3>Combat</h3>
+      <ul>
+        <li>Joueur : 25 PV (playerHp), main de 3, +1 carte par tour (7 au plus, au-delà la carte est brûlée), énergie 1 au tour 1 puis +1 par tour jusqu'à 6, 4 cartes en jeu par camp. Une carte posée attend le tour suivant pour attaquer ; deux cartes s'infligent leur attaque ; Rempart à attaquer d'abord. Pouvoir une fois par tour. Deck vide : fatigue (1, 2, 3… dégâts). Au-delà de maxRounds tours : défaite.</li>
+        <li>IA déterministe (cahier des charges) : joue la carte la plus chère possible, puis son pouvoir, puis attaque : létal, sinon Rempart, sinon échange favorable, sinon le héros. Actions jouées une par une (≈ 0,65 s).</li>
+        <li><strong>Anti-triche</strong> : le serveur tire la graine et fige decks, boss et règles au départ (Users.AdventureBattle) ; à la fin, le site envoie la liste des actions du joueur et le serveur <strong>rejoue</strong> tout le combat avec le même moteur : seule une partie rejouée gagnée compte. Journal refusé ou abandon : défaite. Le journal est gardé dans le navigateur : un rechargement reprend le combat où il en était.</li>
+      </ul>
+      <h3>Éditeur (Admin &rarr; Contenu &rarr; Bibliothèque d'Aventures)</h3>
+      <ul>
+        <li>Tout se crée depuis le site, sans toucher au code : onglets <strong>Vue d'ensemble</strong> (progression, remise à zéro d'un joueur), <strong>Livres</strong>, <strong>Cartes des boss</strong>, <strong>Règles &amp; ouverture</strong>, <strong>Cartes des joueurs</strong> (stats de combat et tags). Les mêmes données restent lisibles en JSON dans Réglages (groupe « Bibliothèque d'Aventures »).</li>
+        <li><strong>Livres</strong> : créer, modifier, monter / descendre (ordre de l'étagère), dupliquer (la copie part en brouillon), supprimer (la progression reste en base, rattachée à l'identifiant). Champs : titre, sous-titre, résumé, emoji, thème (Bibliothèque, Dossier d'archive, Grimoire, Forêt, Néon, Océan, Cendres, Couleur d'accent), couleur d'accent, tampon de couverture (vide = aucun ; I.R.I.S : « Confidentiel »), image de couverture, date de sortie, bonus de tag, pouvoir du joueur (ou aucun), carte promo de fin de livre. JSON du livre copiable pour le passer d'un serveur à l'autre.</li>
+        <li><strong>Brouillon</strong> (hidden) : livre visible et jouable seulement par les admins et le compte test (badge « Brouillon ») ; « Publier » le montre aux joueurs.</li>
+        <li><strong>Chapitres</strong> : ajouter, ordonner, dupliquer, supprimer ; boss (nom, emoji, portrait envoyé ou adresse, présentation, PV), pouvoir à 1 à 4 options avec condition, 4 répliques, deck (recherche parmi les cartes des boss puis celles de la communauté, ± exemplaires, courbe de coût, copie du deck d'un autre chapitre ; 30 cartes au plus, alerte sous 10).</li>
+        <li><strong>Simuler 150 combats</strong> : un joueur automatique avec le deck de prêt affronte le boss tel qu'il est dans l'éditeur (sans enregistrer) : taux de victoire, tours moyens, PV restants du boss. Repère : premier chapitre ≥ 85 %, dernier 30 à 50 %.</li>
+        <li><strong>Carte promo</strong> : choisir une carte promo existante, ou en créer une (nom, rareté, tags, description, illustration) dans l'extension Aventures ; ses stats de combat se règlent dans « Cartes des joueurs ».</li>
+        <li><strong>Cartes des boss</strong> : identifiant (fixe une fois créé), nom, emoji, rareté (couleur du cadre), coût / attaque / défense (bornes appliquées), tags, artiste, illustration (envoyée ou reprise d'une carte existante), jusqu'à 3 passifs et 3 actifs (déclencheur, jeton invoqué personnalisable). Une carte encore dans un deck ne peut pas être supprimée.</li>
+        <li>Enregistrement refusé avec un message clair : identifiant invalide ou en double, chapitre sans boss ou sans deck, carte de deck inconnue, condition de pouvoir inconnue, carte promo introuvable, date illisible.</li>
+        <li>Images envoyées depuis l'éditeur : converties en WebP (900 px), 3 Mo au plus, gardées comme pièces jointes (liste dans AppSettings adventureMedia) ; un champ image accepte aussi une adresse.</li>
+      </ul>
+      <p>Tests : api/scripts/adventures-test.js (dont l'équilibre : joueur glouton avec le deck de prêt ≈ 100 % / 86 % / 34 % contre les 3 boss sur la base de test ; sur une copie de la vraie base, la simulation de l'éditeur donne ≈ 93 % / 61 % / 9 %).</p>` },
 
     { id: "reglages", icon: "⚙️", title: "Annexe : tous les réglages", body: `<p>Valeurs actuelles, par thème (modifiables dans Réglages &rarr; Réglages avancés).</p>{{SETTINGS}}` }
   ];

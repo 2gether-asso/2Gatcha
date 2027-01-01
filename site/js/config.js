@@ -92,6 +92,7 @@ window.APP_CONFIG = {
     timers: "/timers",                 // GET ?userId -> { now, items } (minuteurs de l'inventaire, 2026-10-18)
     skills: "/skills",               // GET ?userId= -> { skills: [{ key, label, icon, level, max, xp, current, next, prestige, url }] } (Progression V2)
     companions: "/companions",        // POST { userId, action, pet?, ... } (compagnons V2, 2026-11-16)
+    adventures: "/adventures",        // POST { userId, action: status|cards|saveDeck|deleteDeck|start|resume|finish|abandon, ... } (Bibliotheque d'Aventures, 2026-12-18)
     metiers: "/metiers",              // POST { userId, action: 'status'|'buy', key? } (carnet des metiers, 2026-11-16)
     seasonQuests: "/season-quests",   // POST { userId, action: 'status'|'claim', key? } (missions du jour du pass, 2026-11-15)
     story: "/story",                   // POST/GET { userId, action: 'status'|'claim' } (quetes d'histoire)
@@ -185,6 +186,7 @@ window.APP_CONFIG = {
     modeExtra: "/mode-extra",           // POST { userId, action, ... } -> fonctionnalites exclusives du mode
     baitExchange: "/bait-exchange",     // POST { userId, action, n? } -> comptoir du pecheur (vers, appats dores)
     advent: "/advent",                  // POST { userId, action: status|open, day? } -> calendrier de l Avent
+    coolPlus: "/cool-plus",             // POST { userId, action, ... } -> deuxieme vague Cool du 01/01/2027 (coolplus.js)
     hardPlus: "/hard-plus",             // POST { userId, action, ... } -> deuxieme vague Hard du 01/12/2026 (hardplus.js)
     modeX: "/mode-x",                   // POST { userId, action, ... } -> exclusivites Hard et Chaos du 29/11/2026 (modex.js)
     draft: "/draft",                    // POST { userId, action: 'status'|'create'|'join'|'leave'|'start'|'pick', id?, index? }
@@ -210,6 +212,7 @@ window.APP_CONFIG = {
     adminExplorer: "/admin-explorer",     // POST { discordId, action: 'tables'|'rows'|'row'|'set'|'create'|'delete', table?, id?, q?, sort?, desc?, offset?, limit?, fields? } (Admin > Tout voir)
     adminPlayer: "/admin-player",         // POST { discordId, action: 'get'|'set'|'pull', targetUserId, fields?, tablets?, pullId?, changes?, remove? } (fiche joueur)
     adminRewards: "/admin-rewards",       // POST { discordId, action: 'catalog'|'codes'|'createCode'|'updateCode'|'redemptions'|'gift'|'preview', ... } (Codes & dons V2)
+    adminAdventures: "/admin-adventures", // POST { discordId, action: overview|cards|setCard|resetPlayer } (Bibliotheque d'Aventures, 2026-12-18)
     adminCosmetics: "/admin-cosmetics",   // POST { discordId, action: 'list'|'save'|'delete'|'grant', item?, key?, userId? } (editeur de cosmetiques)
     adminEvents: "/admin-events",       // POST { discordId, action: 'list'|'save'|'delete', event?, id? }
     feedback: "/feedback",              // POST { userId?, kind: 'idea'|'bug'|'other', message, page?, mood?, context? } (avis -> GlitchTip, niveau Information)
@@ -239,7 +242,7 @@ window.APP_CONFIG = {
 // inversement ("back") ; retour arriere du navigateur = "back". Pose sur la
 // page quittee (pageswap) et sur la page qui arrive (pagereveal).
 (function viewTransitionDirection() {
-  var ORDER = ["index.html", "ouverture.html", "collection.html", "jeux.html", "communaute.html", "trade.html", "artistes.html", "boutique.html", "progression.html", "coffre.html", "mode.html", "profile.html", "stats.html", "nouveautes.html"];
+  var ORDER = ["index.html", "ouverture.html", "collection.html", "jeux.html", "communaute.html", "trade.html", "artistes.html", "boutique.html", "progression.html", "coffre.html", "mode.html", "profile.html", "stats.html", "nouveautes.html", "feu.html"];
   var pos = function (url) {
     try { var p = new URL(url, location.href).pathname.split("/").pop() || "index.html"; return ORDER.indexOf(p); } catch (e) { return -1; }
   };

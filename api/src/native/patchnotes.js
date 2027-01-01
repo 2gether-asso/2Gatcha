@@ -8,6 +8,34 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2027-01-01', title: 'Mode Cool : 19 nouveautés bien au chaud', items: [
+    'Ouvrir : une fois par jour, les doublons d’un booster deviennent des cartes manquantes de même rareté, une carte prise sous la glace dégèle au fil de tes boosters, et chaque jour une extension sous la neige sort plus souvent en Givrée',
+    'Collection, onglet Qualité : le congélateur rend Givré un doublon sur trois, et la cire de soin remonte l’état d’un exemplaire chaque semaine',
+    'Pêche sur glace : suis l’ombre, devine où elle remonte et complète le carnet des 5 poissons polaires',
+    'Fouille : une grotte de cristal par jour sans énergie, et un mammouth congelé à dégager tous ensemble chaque semaine',
+    'Jardin et cuisine : une serre d’hiver et ses fleurs de givre, deux recettes, un chocolat chaud par jour au bonus de ton choix, et plus aucun plat raté',
+    'Dinos : une course tranquille à la patinoire, et la nurserie pour couver l’œuf d’un autre joueur',
+    'Compagnons : soirée pyjama le soir, et des pulls d’hiver à tricoter pour chacun',
+    'Accueil : un bouton pour tout récupérer, et certains soirs une aurore boréale avec un cadeau',
+    'Profil : une de tes cartes dans une boule à neige, visible par tous',
+    'Coin du feu : une page pour regarder passer tes plus belles cartes, avec le crépitement si tu veux'
+  ] },
+  { date: '2027-01-01', title: 'Le mode Cool s’installe dans tout le jeu', items: [
+    'Les exclusivités du mode Cool ne sont plus à chercher sur la page « Mode du moment » : chacune est là où tu joues déjà',
+    'Accueil : un carnet de fraîcheur liste ce que le mode t’offre aujourd’hui et coche ce que tu as déjà utilisé',
+    'Boîte à souhaits : dans le classeur de ta collection, avec un rappel sur la page Ouvrir',
+    'Atelier gratuit : dans Collection, onglet Qualité',
+    'Seconde chance : sur la page Ouvrir, à jour dès que tu refermes un booster',
+    'Fouille, pêche, jardin et échanges rappellent le bonus qui y joue',
+    'Mode du moment : chaque règle du Cool a maintenant son bouton « Y aller »'
+  ] },
+  { date: '2026-12-18', title: 'La Bibliothèque d’Aventures ouvre le 1er janvier', items: [
+    'Nouvel onglet « Bibliothèque d’Aventures » dans le menu Jouer : le mode Histoire de 2Gatcha, avec un compte à rebours jusqu’à son ouverture, le 1er janvier 2027 à minuit',
+    'Chaque livre est une aventure, chaque chapitre un boss à affronter au tour par tour avec un deck de 12 à 15 cartes de ta collection',
+    'Tes cartes deviennent des combattants : coût, attaque, défense et effets (Rempart, Bouclier, Discrétion, Riposte, Siphon…), affichés en petits badges dans les coins pour laisser toute la place aux illustrations',
+    'Premier livre : Les Mystères d’I.R.I.S, trois boss et une carte exclusive à la clé pour qui en vient à bout, jamais dans les boosters',
+    'Pas encore assez de cartes ? Un deck de prêt est fourni pour commencer'
+  ] },
   { date: '2026-12-09', title: 'La salle des machines se réveille tous les jours', items: [
     'Salle des machines (Communauté) : un nouvel onglet « Au quotidien », avec une salle animée qui change selon l’état des machines (fumée, voyants, rouille, étincelles)',
     'Entretien : la chaudière, les engrenages, le générateur et le calibreur s’usent chaque jour. Un geste par machine et par jour (vidanger, graisser, resserrer, régler) les remet en forme',

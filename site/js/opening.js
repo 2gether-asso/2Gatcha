@@ -1281,6 +1281,7 @@ async function startOpening(ext) {
       modeTags.cursed += Number(res.cursed) || 0;
       modeTags.mutants += Number(res.mutants) || 0;
       if (res.glitchPack) modeTags.glitch++;
+      modeTags.cozy = (modeTags.cozy || 0) + (Number(res.cozy) || 0);
       if (res.error === "no_boosters") {
         if (i === 0) {
           pack.classList.remove("charging");
@@ -1379,6 +1380,7 @@ async function startOpening(ext) {
       Toast.success(`${e.icon} Édition limitée ${e.label} !`);
     }
     if (modeTags.wish) { lastPackTags.push({ kind: "shiny", html: `🎀 Souhait exaucé : <strong>${escHtml(modeTags.wish)}</strong> !`, short: "souhait" }); Toast.success(`🎀 Boîte à souhaits : ${escHtml(modeTags.wish)} !`); }
+    if (modeTags.cozy) lastPackTags.push({ kind: "bonus", html: `🧸 Booster douillet : ${modeTags.cozy} doublon${modeTags.cozy > 1 ? "s" : ""} changé${modeTags.cozy > 1 ? "s" : ""} en carte${modeTags.cozy > 1 ? "s" : ""} manquante${modeTags.cozy > 1 ? "s" : ""}`, short: "douillet" });
     if (modeTags.glitch) lastPackTags.push({ kind: "shiny", html: "📦 Booster glitché : une carte hors-série en plus !", short: "glitché" });
     if (modeTags.cursed) lastPackTags.push({ kind: "sim", html: `🕯️ ${modeTags.cursed} carte${modeTags.cursed > 1 ? "s" : ""} maudite${modeTags.cursed > 1 ? "s" : ""} : purifie-les sous 48 h (Collection, onglet Qualité)`, short: "maudite" });
     if (modeTags.mutants) lastPackTags.push({ kind: "bonus", html: `🧬 ${modeTags.mutants} carte${modeTags.mutants > 1 ? "s" : ""} va muter dans les 24 h…`, short: "mutante" });

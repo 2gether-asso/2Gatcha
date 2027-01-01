@@ -125,6 +125,10 @@ const COMMON_ERRORS = {
   offer_no_longer_available: "L'exemplaire proposé a déjà changé de main : cet échange a été annulé automatiquement.",
   cards_no_longer_available: "Une des deux cartes n'est plus disponible (déjà échangée ailleurs).",
   ironman_pledged: "Serment Ironman : aucun décraft tant que dure le mode Hard (tu peux renoncer depuis la page du mode).",
+  // Deuxieme vague du Cool (coolplus.js, 2027-01-01).
+  not_a_spare: "Il faut un doublon libre (sans édition, ni coffre, ni assurance).", pick_exactly: "Choisis le bon nombre de doublons.", freezer_busy: "Le congélateur est déjà plein.",
+  not_ready: "Pas encore prêt.", already_mint: "Cet exemplaire est déjà en parfait état.", aurora_closed: "L'aurore s'est éteinte : surveille le ciel un autre soir.", not_enough_wool: "Pas assez de laine.",
+  too_early: "Pas encore l'heure : reviens ce soir.", unknown_egg: "Cet œuf a éclos ou a déjà été assez couvé.", invalid_choice: "Ce choix n'est pas disponible.", no_pet: "Aucun compagnon disponible.",
   wrong_mode: "Pas disponible dans le mode de jeu actuel.",
   already_used: "Déjà utilisé aujourd'hui : reviens demain !",
   already_set: "Déjà choisie cette semaine.",

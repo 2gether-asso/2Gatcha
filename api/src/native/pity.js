@@ -13,7 +13,7 @@
 //    priorite une carte que le joueur n'a pas encore dans cette extension.
 //   GET /webhook/rarity-pity ?userId=&extensionId= -> { rarities: [{ key, name, colorHex, threshold, left }] }
 
-import { refId, ok, fail, userById, configRow, firstAttachment, parseJson as parse, nextSerial } from './common.js';
+import { refId, ok, fail, userById, configRow, firstAttachment, parseJson as parse, nextSerial, parisDay } from './common.js';
 import { setting } from './settings.js';
 import { modeIs } from './modeperks.js';
 import { ruleOn } from './moderules.js';
@@ -185,6 +185,30 @@ export function afterWorkflow({ store, path, request, response }) {
       lucky++;
     }
     if (lucky) json.luckyDuplicates = lucky;
+  }
+  // Cool : booster douillet (coolplus.js). Le premier booster du jour qui
+  // contient des doublons les echange contre des cartes manquantes de la meme
+  // rarete ; rien n'est consomme s'il n'y avait rien a echanger.
+  const cozyDay = parisDay(0);
+  if (user.CozyDay !== cozyDay && ruleOn(store, 'cool.cozyPack')) {
+    let cozy = 0;
+    const seen = new Set(), inPack = new Set(json.cards.map((c) => c.cardId));
+    for (const c of json.cards) {
+      const dupe = owned.has(c.cardId) || seen.has(c.cardId);
+      seen.add(c.cardId);
+      const rarity = dupe && rarById.get(Number(c.rarity && c.rarity.id));
+      if (!rarity || rarity.Key === 'unique') continue;
+      const pool = store.getAll('Cards').filter((x) => x.Active && !x.IsPromo && refId(x.Extension) === extId0 && refId(x.Rarity) === rarity.id && !owned.has(x.id) && !inPack.has(x.id));
+      const pull = pool.length && pullsOf().find((p) => refId(p.Card) === c.cardId && p.SerialNumber === c.serialNumber);
+      if (!pull) continue;
+      const card = pool[Math.floor(Math.random() * pool.length)];
+      swapCard(store, userId, pull, c, card, rarity);
+      c.cozySwap = true;
+      inPack.add(card.id);
+      seen.add(card.id);
+      cozy++;
+    }
+    if (cozy) { json.cozy = cozy; store.update('Users', userId, { CozyDay: cozyDay }); }
   }
   const tracked = pityRarities(store);
   if (!tracked.length) {

@@ -118,7 +118,9 @@ await test('usure et relevé du soir : jours passés, état noté, vapeur produi
   const st = room(u);
   assert.ok(st.daily.avg < 75 && st.daily.avg > 30, 'usure sur 3 jours : ' + st.daily.avg);
   assert.ok(st.daily.steam.n > 0, 'vapeur produite');
-  assert.ok(Object.keys(stateOf(u).days).length >= 2, 'relevés du soir');
+  // Début de mois : une partie des relevés est déjà classée dans le mois passé (s.prev).
+  const after = stateOf(u);
+  assert.ok(Object.keys(after.days).length + ((after.prev && after.prev.n) || 0) >= 2, 'relevés du soir');
 });
 
 await test('compresseur : vapeur et cours du jour, limite par jour, alambic', () => {

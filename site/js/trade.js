@@ -859,6 +859,7 @@ async function loadTradeTax() {
     const r = await API.getEconomyRules(Session.userId);
     const note = document.getElementById("trade-tax-note");
     if (r.tradeTaxPerCard > 0) { note.hidden = false; note.innerHTML = `&#10024; Taxe d'échange : <strong>${r.tradeTaxPerCard} poussières par carte</strong> (payée par celui qui propose).`; }
+    else if (r.tradeTaxPerCard === 0) { note.hidden = false; note.innerHTML = "&#129309; Aucune taxe d'échange en ce moment."; }
   } catch (e) { /* facultatif */ }
 }
 

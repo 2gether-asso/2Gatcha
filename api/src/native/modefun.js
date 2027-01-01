@@ -1,6 +1,7 @@
 // Fonctionnalites exclusives des difficultes (2026-10-16), activables une par
 // une (moderules.js, Admin > Difficultes).
-//  Cool   : boite a souhaits, atelier gratuit, seconde chance.
+//  Cool   : boite a souhaits, atelier gratuit, seconde chance (affiches dans
+//           les pages du jeu, site/js/cool-ui.js).
 //  Chill  : happy hour (prix, market.js / shop.js), jardin partage.
 //  Medium : bourse des cartes, quete en chaine.
 //  Hard   : ironman, primes de chasse, cartes maudites, larcin.

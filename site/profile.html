@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/vacation.css" />
   <link rel="stylesheet" href="css/hard.css" />
+  <link rel="stylesheet" href="css/cool.css" />
   <link rel="stylesheet" href="css/skins.css" />
 </head>
 <body>
@@ -305,6 +306,7 @@
           }).join("");
         };
         renderShowcase();
+        if (typeof CoolPlus !== "undefined") CoolPlus.globe(res.snowGlobe);
         document.getElementById("profile-showcase-grid").onclick = (ev) => {
           const b = ev.target.closest("[data-sc-i]");
           if (!b) return;
@@ -450,5 +452,6 @@
   </script>
   <script src="js/vacation-ui.js"></script>
   <script src="js/hard-ui.js"></script>
+  <script src="js/cool-plus.js"></script>
 </body>
 </html>
