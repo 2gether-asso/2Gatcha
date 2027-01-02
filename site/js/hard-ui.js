@@ -431,8 +431,7 @@ const HardUI = (function () {
       if (msg) (bad ? Toast.miss || Toast.info : Toast.success).call(Toast, msg);
       if (action === "ember-pack" && r.cards) {
         Toast.success(`🔥 Booster de braise : ${r.cards.map((c) => esc(c.name)).join(", ")} !`);
-        busy = false;
-        await load();
+        try { await load(); } finally { busy = false; }
         const box = document.getElementById("hard-ember-result");
         if (box) box.innerHTML = r.cards.map((c) => mini(c, c.edition === "ember" ? "🔥 Braise" : "", c.edition ? 'data-edition="ember"' : "")).join("");
         if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
@@ -440,9 +439,13 @@ const HardUI = (function () {
       }
       if (/furnace|temper|purify|bounty|steal|sarco/.test(action)) { owned = null; spares = null; }
       if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
-    } catch (e) { Toast.error(ERR[e.code] || friendlyError(e)); }
-    busy = false;
-    await load();
+    } catch (e) {
+      // Vers ou poussieres depenses entre-temps ailleurs : l'ecran se remet a jour, rien a signaler (GlitchTip #223).
+      const say = /^not_enough/.test(e.code || "") ? Toast.miss || Toast.info : Toast.error;
+      say.call(Toast, ERR[e.code] || friendlyError(e));
+    }
+    // Boutons bloques jusqu'au nouvel affichage : un double clic rejouait l'ancien (GlitchTip #226).
+    try { await load(); } finally { busy = false; }
   }
 
   async function onClick(e) {

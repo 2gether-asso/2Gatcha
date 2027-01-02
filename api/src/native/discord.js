@@ -111,8 +111,42 @@ function cardOfEmbed(store, embed, cardId) {
   const pull = userId && store.tables.has('Pulls') ? store.rowsBy('Pulls', 'User', userId).filter((p) => refId(p.Card) === card.id).pop() : null;
   return { card: cardSummary(store, card), finish: (pull && pull.Finish) || 'normal', quality: (pull && pull.Quality) || null, edition: (pull && pull.Edition) || null, serial: (pull && pull.SerialNumber) || null };
 }
-function jsonPost(url, payload) {
-  return deliver(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+// Limites de Discord (2027-01-02, GlitchTip #227) : un seul champ hors limites
+// (titre d'un lot de plus de 256 caracteres, adresse d'image invalide) fait
+// refuser tout le message.
+const cut = (s, max) => { const c = [...String(s)]; return String(s).length <= max ? String(s) : c.slice(0, Math.max(0, max - 1 - (String(s).length - c.length))).join('') + '…'; };
+const goodUrl = (u) => /^(https?|attachment):\/\/[^\s]+$/.test(String(u || '')) && String(u).length <= 2048;
+export function cleanEmbed(e) {
+  if (!e || typeof e !== 'object') return null;
+  const { title, description, color, image, thumbnail, url, ...rest } = e;
+  const out = { ...rest };
+  if (title && String(title).trim()) out.title = cut(title, 256);
+  if (description && String(description).trim()) out.description = cut(description, 4000);
+  const c = Number(color);
+  if (Number.isInteger(c) && c >= 0 && c <= 0xffffff) out.color = c;
+  if (image && goodUrl(image.url)) out.image = image;
+  if (thumbnail && goodUrl(thumbnail.url)) out.thumbnail = thumbnail;
+  if (goodUrl(url)) out.url = url;
+  return out.title || out.description || out.image || out.thumbnail || (out.fields && out.fields.length) ? out : null;
+}
+export function cleanPayload(payload) {
+  const out = { ...payload };
+  if (out.content) out.content = cut(out.content, 2000);
+  if (Array.isArray(out.embeds)) out.embeds = out.embeds.map(cleanEmbed).filter(Boolean).slice(0, 10);
+  return out;
+}
+// Embed refuse malgre tout : l'annonce repart en texte simple, jamais perdue.
+async function withTextFallback(url, payload, send) {
+  const res = await send();
+  const first = (payload.embeds || [])[0];
+  if (res.status !== 400 || !first) return res;
+  const { embeds, ...rest } = payload;
+  const content = cut([payload.content, first.title && `**${first.title}**`, first.description].filter(Boolean).join('\n'), 2000);
+  return content ? deliver(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...rest, content }) }) : res;
+}
+function jsonPost(url, raw) {
+  const payload = cleanPayload(raw);
+  return withTextFallback(url, payload, () => deliver(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
 }
 // Hors requete d'un navigateur : envoi direct, en texte.
 function queueAnnounce(store, url, payload, { cardId = 0 } = {}) {
@@ -157,19 +191,20 @@ function handleImage({ body }) {
   // Image libre de l'admin hors studio : gardee a part.
   const extra = first.image && !p.cardId && !/[?&]id=\d+/.test(first.image.url || '') ? [{ color: first.color, image: first.image }] : [];
   const form = new FormData();
-  form.append('payload_json', JSON.stringify({ ...p.payload, embeds: [main, ...extra, ...others] }));
+  form.append('payload_json', JSON.stringify(cleanPayload({ ...p.payload, embeds: [main, ...extra, ...others] })));
   form.append('files[0]', new Blob([Buffer.from(m[2], 'base64')], { type: `image/${m[1]}` }), name);
-  setTimeout(() => { deliver(p.url, { method: 'POST', body: form }).catch(() => {}); }, 0);
+  setTimeout(() => { withTextFallback(p.url, cleanPayload(p.payload), () => deliver(p.url, { method: 'POST', body: form })).catch(() => {}); }, 0);
   return ok({ posted: true });
 }
 
 // Pour les workflows (store fourni, server.js) : leurs annonces (tirages, codes)
 // attendent l'image comme les autres.
 export async function discordFetch(url, options = {}, store = null) {
-  if (store && isDiscordUrl(url) && typeof options.body === 'string' && currentContext().actor) {
+  if (store && isDiscordUrl(url) && typeof options.body === 'string') {
     let payload = null;
     try { payload = JSON.parse(options.body); } catch (e) { payload = null; }
     if (payload && Array.isArray(payload.embeds) && payload.embeds.length) {
+      if (!currentContext().actor) return jsonPost(url, payload);
       queueAnnounce(store, url, payload);
       return new Response(null, { status: 204 });
     }

@@ -27,7 +27,7 @@
     const u = uid();
     const [garden, dino, expe, dogGift] = await Promise.all([settled(API.garden(u)), settled(API.dino(u)), settled(API.expedition(u, "status")), settled(API.dogGift(u))]);
     const t = [];
-    if (garden && garden.readyCount > 0) t.push({ label: `Récolter ${plural(garden.readyCount, "parcelle", "parcelles")}`, run: () => API.garden(u, "harvest") });
+    if (garden && !garden.featureClosed && garden.readyCount > 0) t.push({ label: `Récolter ${plural(garden.readyCount, "parcelle", "parcelles")}`, run: () => API.garden(u, "harvest") });
     const living = dino && dino.unlocked ? (dino.dinos || []).filter((x) => !x.dead) : [];
     if (living.some((x) => x.finds > 0)) t.push({ label: "Trouvailles des dinos", run: () => API.dino(u, "collect") });
     if (living.some((x) => (x.poops || 0) + (x.goldPoops || 0) > 0)) t.push({ label: "Ramasser les cacas de dino", run: () => API.dino(u, "clean") });
@@ -37,7 +37,7 @@
     // La trouvaille de Milo compte aussi dans les recompenses : la tournee la laisse au centre.
     let n = t.length;
     if (dogGift && dogGift.available && adopted("milo")) n++;
-    if (garden && garden.bunny && garden.bunny.pending && adopted("noisette")) { n++; t.push({ label: "Rapport de Noisette", run: () => API.garden(u, "status", { takeReport: true }) }); }
+    if (garden && !garden.featureClosed && garden.bunny && garden.bunny.pending && adopted("noisette")) { n++; t.push({ label: "Rapport de Noisette", run: () => API.garden(u, "status", { takeReport: true }) }); }
     st.village = n;
     st.villageTasks = t;
   }

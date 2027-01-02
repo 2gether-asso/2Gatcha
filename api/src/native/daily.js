@@ -17,7 +17,7 @@
 //   GET /webhook/today ?userId= : tout ce qui precede en un appel (accueil).
 
 import { refId, now, ok, fail, userById, parisDay, parisHour, parseJson as parse, hash, frozenPick } from './common.js';
-import { questTypeOpen } from './features.js';
+import { questTypeOpen, closedInfo } from './features.js';
 import { setting } from './settings.js';
 import { weekKey } from './levels.js';
 import { grantCosmetic, catalog as cosmeticCatalog } from './cosmetics.js';
@@ -309,7 +309,8 @@ function handleToday({ store, query }) {
     dice: { rolled: !!face, face: face || null, effect: face ? DICE[face] : null },
     luckyHit: { done: user.LuckyHitWeek === weekKey() },
     evening: eveningState(store, user),
-    welcome: welcomeState(store, user)
+    // Colis ferme dans le mode en cours : garde de cote, rien d'affiche (GlitchTip #221 #250).
+    welcome: closedInfo(store, 'welcome-back') ? { pending: false, later: true } : welcomeState(store, user)
   });
 }
 

@@ -38,7 +38,7 @@
     if (rules.happyHour) banners.push(rules.happyHour.active ? `<div class="md-banner md-banner-happy">🍹 <strong>Happy hour en cours</strong> : boutique à -${Math.round(rules.happyHour.discount * 100)} % jusqu'à ${rules.happyHour.to} h ! <a href="boutique.html">Y aller</a></div>` : `<div class="md-banner">🍹 Happy hour chaque jour de ${rules.happyHour.from} h à ${rules.happyHour.to} h : boutique à -${Math.round(rules.happyHour.discount * 100)} %.</div>`);
     if (rules.storm) {
       const s = rules.storm;
-      banners.push(s.active ? `<div class="md-banner md-banner-storm">⛈️ <strong>Tempête !</strong> ${s.label} est fermée jusqu'à ${s.to} h.</div>` : s.soon ? `<div class="md-banner md-banner-storm">⛈️ Une tempête approche : ${s.label} fermera de ${s.from} h à ${s.to} h. Fais tes provisions !</div>` : s.over ? "" : `<div class="md-banner">⛈️ Tempête prévue aujourd'hui sur ${s.label}, de ${s.from} h à ${s.to} h.</div>`);
+      banners.push(s.active ? `<div class="md-banner md-banner-storm">⛈️ <strong>Tempête</strong> : ${s.label} est fermée jusqu'à ${s.to} h.</div>` : s.soon ? `<div class="md-banner md-banner-storm">⛈️ Une tempête approche : ${s.label} fermera de ${s.from} h à ${s.to} h. Fais tes provisions !</div>` : s.over ? "" : `<div class="md-banner">⛈️ Tempête prévue aujourd'hui sur ${s.label}, de ${s.from} h à ${s.to} h.</div>`);
     }
     document.getElementById("md-banners").innerHTML = banners.join("");
   }

@@ -72,7 +72,7 @@
     eff.hidden = !t.dice.rolled;
     if (t.dice.rolled && t.dice.effect) eff.innerHTML = `${t.dice.effect.icon} ${esc(t.dice.effect.label)}`;
     renderEvening(t.evening);
-    if (t.welcome && t.welcome.pending) showWelcome(t.welcome);
+    if (t.welcome && t.welcome.pending && !(typeof featureClosed === "function" && featureClosed("welcomeBack"))) showWelcome(t.welcome);
   }
 
   function showWelcome(w) {

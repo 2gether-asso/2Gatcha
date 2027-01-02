@@ -293,7 +293,8 @@ function hashOf(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ c
 export function stormOf(day = parisDay(0)) {
   const h = hashOf('storm:' + day);
   if (h % 2) return null;
-  const from = 9 + ((h >> 3) % 10);
+  // >>> : hashOf est un entier non signe ; avec >>, un jour sur deux tombait de nuit (GlitchTip #228).
+  const from = 9 + ((h >>> 3) % 10);
   return { day, from, to: from + 3, feature: (h >> 7) % 2 ? 'fishing' : 'dig', label: (h >> 7) % 2 ? 'la pêche' : 'la fouille' };
 }
 // Tempete du jour si la regle joue : { ..., active, soon }.

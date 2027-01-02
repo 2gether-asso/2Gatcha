@@ -102,6 +102,7 @@ const Gyro = {
 const COMMON_ERRORS = {
   // Compagnons V2 (2026-11-16).
   pet_cooldown: "Encore un peu de patience avant le prochain geste.",
+  already_spun: "Tu as déjà tourné la roue aujourd'hui.", no_run: "Cette partie est déjà finie : l'écran se met à jour.",
   not_cursed: "Cette carte n'est plus maudite : la liste se met à jour.",
   // Refus attendus d'un ecran en retard (api.js STALE_ERRORS) sans message de page (2026-12-07, GlitchTip #110).
   already_walked: "Déjà promené aujourd'hui.", nobody_to_walk: "Personne à promener pour l'instant.", place_closed: "Ce lieu est fermé à cette heure-ci.",

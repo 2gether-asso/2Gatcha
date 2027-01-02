@@ -272,8 +272,11 @@ var Monitor = {
   queue: [],
   seen: typeof WeakSet === "function" ? new WeakSet() : null,
   ready: false,
+  missing: false,
   capture: function (err, tags, level) {
     if (!err) return;
+    // Un script n'est pas arrive (reseau coupe) : les « X is not defined » qui suivent n'apprennent rien.
+    if (this.missing && err instanceof ReferenceError) return;
     if (typeof err === "object" && this.seen) { if (this.seen.has(err)) return; this.seen.add(err); }
     var e = err instanceof Error ? err : new Error(typeof err === "string" ? err : (err && err.message) || String(err));
     if (!this.ready) { if (this.queue.length < 30) this.queue.push([e, tags, level]); return; }
@@ -311,6 +314,22 @@ var Monitor = {
     return !!err && err instanceof Error && !err.code && /^(TypeError|ReferenceError|RangeError|SyntaxError|URIError|EvalError)$/.test(err.name) && !/Failed to fetch|NetworkError|Load failed|fetch/i.test(err.message);
   }
 };
+// Script du site non charge (reseau coupe, GlitchTip #121 #126 #177) : la page
+// ne peut pas marcher sans lui, on la recharge une seule fois (toutes les 5 min).
+(function missingScripts() {
+  window.addEventListener("error", function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== "SCRIPT" || !t.src || t.src.indexOf(location.origin + "/") !== 0) return;
+    Monitor.missing = true;
+    if (navigator.onLine === false) return;
+    try {
+      var last = Number(sessionStorage.getItem("2gatcha_script_retry")) || 0;
+      if (Date.now() - last < 300000) return;
+      sessionStorage.setItem("2gatcha_script_retry", String(Date.now()));
+      location.reload();
+    } catch (x) { /* stockage indisponible : pas de rechargement (boucle possible) */ }
+  }, true);
+})();
 (function earlyErrors() {
   window.addEventListener("error", function (e) { if (!Monitor.ready && e.error) Monitor.capture(e.error, { phase: "avant-sdk" }); });
   window.addEventListener("unhandledrejection", function (e) { if (!Monitor.ready && e.reason instanceof Error) Monitor.capture(e.reason, { phase: "avant-sdk" }); });

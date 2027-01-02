@@ -8,6 +8,13 @@ import { ok } from './common.js';
 import { setting } from './settings.js';
 
 export const PATCH_NOTES = [
+  { date: '2027-01-02', title: 'Tes retours, corrigés', items: [
+    'Colis de retour : il ne s’affiche plus quand le mode en cours ne permet pas de l’ouvrir, et il t’attend pour le prochain mode qui le permet',
+    'Village : un compagnon dont le jeu est fermé (mode ou tempête) l’indique, et « Tout nourrir » passe son tour',
+    'Mode Hard : les tempêtes ne tombent plus la nuit, toujours entre 9 h et 21 h',
+    'Coffre-fort : la salle des trésors est plus fluide, seule la carte que tu survoles s’anime',
+    'Roue du jour, descente et monstre des profondeurs : plus de message d’erreur quand l’écran a un temps de retard ou après un double clic'
+  ] },
   { date: '2027-01-01', title: 'Mode Cool : 19 nouveautés bien au chaud', items: [
     'Ouvrir : une fois par jour, les doublons d’un booster deviennent des cartes manquantes de même rareté, une carte prise sous la glace dégèle au fil de tes boosters, et chaque jour une extension sous la neige sort plus souvent en Givrée',
     'Collection, onglet Qualité : le congélateur rend Givré un doublon sur trois, et la cire de soin remonte l’état d’un exemplaire chaque semaine',

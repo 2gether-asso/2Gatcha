@@ -146,8 +146,7 @@ const CoolUI = (function () {
       copies = null;
       if (typeof Coll !== "undefined" && Coll.refresh) await Coll.refresh();
     } catch (e) { Toast.error(friendlyError(e)); }
-    busy = false;
-    await load();
+    try { await load(); } finally { busy = false; }
   }
   async function onClick(e) {
     const t = e.target.closest("button");

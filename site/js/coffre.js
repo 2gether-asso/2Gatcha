@@ -60,7 +60,7 @@ function pvApplyView(rows) {
   return rows.filter(keep).filter((r) => v.ext === "all" || String(pvExtId(r)) === String(v.ext)).filter((r) => !q || r.name.toLowerCase().includes(q))
     .sort((a, b) => (extOrder(a) - extOrder(b)) || (pvExtId(a) - pvExtId(b)) || (rank(b) - rank(a)) || sorter(a, b));
 }
-let pvLastData = null;
+let pvLastData = null, pvSealed = false;
 const pvExtId = (r) => (r.extension ? r.extension.id : 0);
 // Liste des extensions presentes dans l'onglet (menu "Extension").
 function pvRenderExtSelect(rows) {
@@ -402,7 +402,10 @@ async function pvLoad(action, pullId) {
   pvBusy = true;
   try {
     const data = await API.personalVault(Session.userId, action || "status", pullId);
+    pvSealed = !data.unlocked;
     if (!data.unlocked) {
+      // La vitrine restait sur « Chargement… » pour un coffre scelle (2027-01-02).
+      if (pvGalleryOpen()) pvRenderGallery();
       document.getElementById("pv-locked").style.display = "block";
       document.getElementById("pv-zone").style.display = "none";
       return;
@@ -628,6 +631,7 @@ function pvPedestal(it, big) {
 function pvRenderGallery() {
   const box = document.getElementById("pv-gallery");
   if (!box) return;
+  if (pvSealed) { box.innerHTML = `<div class="gal-empty"><span aria-hidden="true">&#128274;</span><p>Ton coffre-fort perso est encore scellé : ouvre d'abord le grand coffre-fort, sur la page Jeux.</p><a class="btn" href="jeux.html">Aller aux jeux</a></div>`; return; }
   if (!pvLastData) { box.innerHTML = `<p class="muted">Chargement…</p>`; return; }
   const all = pvGalleryItems();
   if (!all.length) { box.innerHTML = `<div class="gal-empty"><span aria-hidden="true">&#128142;</span><p>Le présentoir est vide. Range des cartes en parfait état au coffre-fort : elles seront exposées ici.</p></div>`; return; }

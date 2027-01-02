@@ -290,8 +290,7 @@ const CoolPlus = (function () {
       }
       if (typeof loadHeaderBoosterBadge === "function") loadHeaderBoosterBadge();
     } catch (e) { Toast.error(friendlyError(e)); }
-    busy = false;
-    await load();
+    try { await load(); } finally { busy = false; }
     await loadRewards();
   }
   const val = (id) => document.getElementById(id)?.value;

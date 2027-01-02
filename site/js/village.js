@@ -23,7 +23,9 @@
   const mask = (t) => (window.PetText ? PetText.mask(t) : t);
   const adopted = (pet) => !(typeof StarterLocks !== "undefined" && StarterLocks.pets && StarterLocks.pets[pet] === false);
 
+  const GAMES = { dig: ["dig", "dig"], fish: ["fishing", "fish"], garden: ["garden", "garden"], archeo: ["archeo", "archeo"] };
   let d = {}, busy = false, loading = null;
+  const gameClosed = (tab) => { const g = GAMES[tab]; return !!g && ((typeof featureClosed === "function" && featureClosed(g[0])) || !!(d[g[1]] && d[g[1]].featureClosed)); };
 
   // ------------------------------------------------------------ donnees
   async function fetchAll() {
@@ -47,7 +49,7 @@
   function tourTasks() {
     const t = [];
     const living = (d.dino && d.dino.unlocked && d.dino.dinos ? d.dino.dinos : []).filter((x) => !x.dead);
-    if (d.garden && d.garden.readyCount > 0) t.push({ key: "garden", icon: "&#127803;", label: `Récolter ${plural(d.garden.readyCount, "parcelle", "parcelles")}`, run: () => API.garden(uid(), "harvest") });
+    if (d.garden && !gameClosed("garden") && d.garden.readyCount > 0) t.push({ key: "garden", icon: "&#127803;", label: `Récolter ${plural(d.garden.readyCount, "parcelle", "parcelles")}`, run: () => API.garden(uid(), "harvest") });
     const finds = living.reduce((s, x) => s + (x.finds || 0), 0);
     if (finds) t.push({ key: "dinoFinds", icon: "&#129430;", label: `Trouvailles des dinos (${finds})`, run: () => API.dino(uid(), "collect") });
     const poops = living.reduce((s, x) => s + (x.poops || 0) + (x.goldPoops || 0), 0);
@@ -56,8 +58,8 @@
     const ex = d.expe && d.expe.expedition;
     if (ex && ex.active && ex.ready) t.push({ key: "expe", icon: "&#129517;", label: "L'explorateur est rentré", run: () => API.expedition(uid(), "claim") });
     if (d.dogGift && d.dogGift.available && adopted("milo")) t.push({ key: "dogGift", icon: "&#128021;", label: "Trouvaille du jour de Milo", run: () => API.dogGift(uid(), "claim") });
-    if (d.garden && d.garden.bunny && d.garden.bunny.pending && adopted("noisette")) t.push({ key: "bunny", icon: "&#128007;", label: mask("Rapport de Noisette"), run: () => API.garden(uid(), "status", { takeReport: true }) });
-    t.push({ key: "mole", silent: true, icon: "&#129428;", label: mask("Rapport de Pistache"), run: () => API.archeo(uid(), "status", { takeReport: true }) });
+    if (d.garden && !gameClosed("garden") && d.garden.bunny && d.garden.bunny.pending && adopted("noisette")) t.push({ key: "bunny", icon: "&#128007;", label: mask("Rapport de Noisette"), run: () => API.garden(uid(), "status", { takeReport: true }) });
+    if (!gameClosed("archeo")) t.push({ key: "mole", silent: true, icon: "&#129428;", label: mask("Rapport de Pistache"), run: () => API.archeo(uid(), "status", { takeReport: true }) });
     return t;
   }
 
@@ -211,7 +213,8 @@
     const r = d.cook && d.cook.enabled !== false && d.cook.rat;
     if (r && adopted("poivre")) list.push({ pet: "poivre", icon: "&#128000;", name: "Poivre", job: "cuisine avec le garde-manger", tab: "cook", secs: r.secondsLeft || 0, max: (r.maxMinutes || 1440) * 60, food: r.cheese || 0, foodIcon: "&#129472;", foodName: ["fromage", "fromages"], per: r.minutesPerCheese || 120,
       room: Math.floor(((r.maxMinutes || 1440) * 60 - (r.secondsLeft || 0)) / ((r.minutesPerCheese || 120) * 60)) });
-    list.forEach((p) => { p.love = love[p.pet] || null; p.can = Math.max(0, Math.min(p.food, p.room)); });
+    // Jeu ferme (mode de jeu ou tempete) : le compagnon attend, on ne propose pas de le nourrir (GlitchTip #233 #248 #249).
+    list.forEach((p) => { p.love = love[p.pet] || null; p.closed = gameClosed(p.tab); p.can = p.closed ? 0 : Math.max(0, Math.min(p.food, p.room)); });
     return list;
   }
   const FEED = {
@@ -236,7 +239,8 @@
     } catch (e) {
       // Jauge affichee en retard (travail donne ailleurs entre-temps) : on le
       // dit et la jauge se recharge juste apres ; rien a signaler (GlitchTip #90).
-      if (/_max_time$|^pet_on_mission$/.test(e.code || "")) Toast.info(FEED_ERR[e.code] || "Déjà assez de travail.");
+      if (e.code === "feature_disabled") Toast.miss(friendlyError(e));
+      else if (/_max_time$|^pet_on_mission$/.test(e.code || "")) Toast.info(FEED_ERR[e.code] || "Déjà assez de travail.");
       else Toast.error(FEED_ERR[e.code] || friendlyError(e));
     }
     busy = false;
@@ -254,7 +258,7 @@
     const done = [], skipped = [];
     for (const p of pets().filter((x) => x.can >= 1 && !x.tired)) {
       try { await FEED[p.pet](p.can); done.push(`${p.icon} +${hoursTxt(p.can * p.per)}`); }
-      catch (e) { skipped.push(p.name); if (!API.STALE_ERRORS.has(e.code) && !/^no_/.test(e.code || "")) Toast.error(`${p.name} : ${FEED_ERR[e.code] || friendlyError(e)}`); }
+      catch (e) { skipped.push(p.name); if (e.code !== "feature_disabled" && !API.STALE_ERRORS.has(e.code) && !/^no_/.test(e.code || "")) Toast.error(`${p.name} : ${FEED_ERR[e.code] || friendlyError(e)}`); }
     }
     API._lastStale = null;
     if (done.length) Toast.success(mask(`Tout le monde se met au travail : ${done.join(" · ")}${skipped.length ? ` (${skipped.join(", ")} : pas cette fois)` : ""}`));
@@ -334,7 +338,7 @@
     const hungry = pe.filter((p) => p.can >= 1 && !p.tired);
     $("vg-pets").innerHTML = pe.length ? `<h2 class="vg-h">Les compagnons <small>24 h de travail au plus</small>${hungry.length > 1 ? `<button type="button" class="btn vg-feed-all" data-vg-feed-all ${busy ? "disabled" : ""}>&#127869;&#65039; Tout nourrir (${hungry.length})</button>` : ""}</h2><div class="vg-pets">${pe.map((p) => {
       const pct = Math.min(100, Math.round((p.secs / p.max) * 100));
-      const state = p.tired > 0 ? `Se repose encore ${left(p.tired)}` : p.secs > 0 ? `Travaille encore ${left(p.secs)}` : "Au repos";
+      const state = p.closed ? "Jeu fermé en ce moment" : p.tired > 0 ? `Se repose encore ${left(p.tired)}` : p.secs > 0 ? `Travaille encore ${left(p.secs)}` : "Au repos";
       return `<div class="vg-pet ${p.secs > 0 ? "working" : ""}">
         <button type="button" class="vg-pet-pic" data-vg-go="${p.tab}" title="Aller voir ${esc(p.name)}" aria-label="Aller voir ${esc(p.name)}">${p.icon}${p.love ? `<span class="vg-pet-mood" title="${esc(p.love.mood.label)} (${p.love.love}/100)">${p.love.mood.icon}</span>` : ""}</button>
         <div class="vg-pet-body">

@@ -777,6 +777,12 @@
           fx.abort();
           wheelSpinBtn.disabled = false;
           wheelKeyBtn.disabled = false;
+          // Deja tournee ailleurs (autre onglet, « Tout recuperer ») : le bouton s'en va (GlitchTip #222).
+          if (e.code === "already_spun") {
+            wheelSpinBtn.style.display = "none";
+            wheelStatusText.textContent = "Reviens demain pour un nouveau tirage gratuit.";
+            API.getDailyWheelStatus(Session.userId).then((res) => showWheelKeyBtn(res.keys || 0)).catch(() => {});
+          }
           Toast.error(e.code === "already_spun" ? "Tu as déjà tourné la roue aujourd'hui." : e.code === "no_key" ? "Il te faut une clé pour relancer la roue." : friendlyError(e));
         }
       }

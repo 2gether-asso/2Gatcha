@@ -340,7 +340,9 @@ const API = {
     // 2026-12-07 (GlitchTip #119 #133 #135 #127 #158) : carte plus maudite, compagnon parti, partenaire pris, carte deja au soleil, nid plein.
     "not_cursed", "pet_away", "duo_unavailable", "already_sunbathing", "max_eggs",
     // 2026-12-09 : salle des machines V2 (geste deja fait, panne deja reparee, machine deja construite).
-    "already_tended", "already_repaired", "already_built"
+    "already_tended", "already_repaired", "already_built",
+    // 2027-01-02 (GlitchTip #222 #226) : roue deja tournee ailleurs, partie deja finie (double clic).
+    "already_spun", "no_run"
   ]),
   PACE_ERRORS: new Set(["rate_limited", "slow_down"]),
   BENIGN_ERRORS: { nothing_to_claim: "Rien à récupérer : c'est déjà fait.", already_claimed: "Déjà récupéré.", already_rerolled: "Déjà fait aujourd'hui.", goal_not_reached: "L'objectif n'est pas encore atteint." },
